@@ -1,4 +1,4 @@
-# FPV Drone (Fabric, Minecraft Java 26.3), Version 0.1.0
+# FPV Drone (Fabric, Minecraft Java 26.3), Version 0.3.0
 
 Stand: erster Entwurf. Die Flugphysik ist separat getestet, die Mod selbst wurde
 noch NICHT gegen Minecraft kompiliert oder im Spiel gestartet.
@@ -20,18 +20,18 @@ Variante B, lokal: JDK 25 und Gradle 9.7.1 installieren, dann in diesem Ordner
 ## Funke
 1. In EdgeTX ein eigenes Modell für den Simulator anlegen (HF-Module aus).
 2. Per USB (Datenkabel, oberer USB-C-Port) anschließen, "USB Joystick (HID)" wählen.
-3. In der Welt K drücken und den 6 Schritten folgen (jeweils mit K bestätigen).
+3. In der Welt K drücken und den 7 Schritten folgen (jeweils mit K bestätigen).
 
 ## Tasten (in den Optionen änderbar)
 V  FPV starten/beenden      K  kalibrieren
 N  Drohne wechseln          M  Acro/Angle (ohne Schalter)
-J  Drohne zurücksetzen
+J  Drohne zurücksetzen      B  Motorsound an/aus
 
 Nach dem Start muss Throttle einmal ganz unten sein.
 
 ## Grenzen
 - Nur Client. Die Spielfigur bleibt stehen (und ist angreifbar).
 - Reichweite = geladene Chunks um die Spielfigur.
-- Kein sichtbares Drohnenmodell, kein Ton, kein Akku, kein Crash-Schaden.
+- Noch kein sichtbares Drohnenmodell.
 - Blickfeld über die Minecraft-Option "Sichtfeld" einstellen (z. B. 110).
 - Flugwerte stehen in DroneType.java.
