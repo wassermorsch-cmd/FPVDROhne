@@ -65,13 +65,17 @@ public final class Flight {
     /** Einmal pro Tick: Der Gegenstand in der Haupthand bestimmt die Drohne. */
     public void followHeldItem() {
         DroneType held = heldDrone();
-        if (held == null || held == type || settings.open) return;
+        if (held == null || held == type || settings.open || (active && fromPad)) return;
         type = held;
         say("Drohne: " + type.title);
         if (active) reset();
     }
 
     public void nextDrone() {
+        if (active && fromPad) {
+            say("Du fliegst die hingestellte Drohne.");
+            return;
+        }
         if (heldDrone() != null && !settings.open) {
             say("Die Drohne in deiner Hand ist ausgewählt.");
             return;
@@ -94,12 +98,57 @@ public final class Flight {
         }
     }
 
+    private boolean fromPad;
+
+    /** Nächste hingestellte Drohne im Umkreis von 6 Blöcken, sonst null. Setzt auch den Typ. */
+    private net.minecraft.core.BlockPos findPad() {
+        var mc = Minecraft.getInstance();
+        var center = mc.player.blockPosition();
+        net.minecraft.core.BlockPos found = null;
+        DroneType foundType = null;
+        int best = Integer.MAX_VALUE;
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dy = -3; dy <= 3; dy++) {
+                for (int dz = -6; dz <= 6; dz++) {
+                    int distance = dx * dx + dy * dy + dz * dz;
+                    if (distance >= best) continue;
+                    var pos = center.offset(dx, dy, dz);
+                    var block = mc.level.getBlockState(pos).getBlock();
+                    for (DroneType t : DroneType.values()) {
+                        if (FpvDrone.BLOCKS[t.ordinal()] == block) {
+                            best = distance;
+                            found = pos;
+                            foundType = t;
+                        }
+                    }
+                }
+            }
+        }
+        if (foundType != null) type = foundType;
+        return found;
+    }
+
     public void reset() {
         var player = Minecraft.getInstance().player;
         if (player == null) return;
         double yaw = Math.toRadians(player.getYRot());
-        physics.reset(player.getX() - Math.sin(yaw) * 1.5, player.getY() + type.radius + 0.05,
-                player.getZ() + Math.cos(yaw) * 1.5, player.getYRot());
+        var pad = findPad();
+        fromPad = pad != null;
+        if (pad == null) {
+            physics.reset(player.getX() - Math.sin(yaw) * 1.5, player.getY() + type.radius + 0.05,
+                    player.getZ() + Math.cos(yaw) * 1.5, player.getYRot());
+        } else {
+            // knapp hinter der hingestellten Drohne, damit die Kamera nicht im Modell steckt
+            double x = pad.getX() + 0.5 + Math.sin(yaw) * 0.9;
+            double z = pad.getZ() + 0.5 - Math.cos(yaw) * 0.9;
+            double y = pad.getY() + type.radius + 0.02;
+            double r = type.radius;
+            if (!Minecraft.getInstance().level.noCollision(new AABB(x - r, y - r, z - r, x + r, y + r, z + r))) {
+                x = pad.getX() + 0.5;
+                z = pad.getZ() + 0.5;
+            }
+            physics.reset(x, y, z, player.getYRot());
+        }
         level = Minecraft.getInstance().level;
         armed = false;
         lastArmSwitch = true; // Schalter muss erst aus, dann wieder an

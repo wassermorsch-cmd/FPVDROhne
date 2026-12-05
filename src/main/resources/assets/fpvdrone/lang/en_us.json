@@ -9,10 +9,12 @@
   "key.fpvdrone.gate": "Renntor setzen",
   "key.fpvdrone.ungate": "Letztes Renntor entfernen",
   "key.fpvdrone.menu": "Einstellungsmenü",
-  "item.fpvdrone.tiny_whoop": "Tiny Whoop",
-  "item.fpvdrone.freestyle": "5-Zoll Freestyle",
-  "item.fpvdrone.racer": "Racer",
-  "item.fpvdrone.cinewhoop": "Cinewhoop",
-  "item.fpvdrone.toothpick": "3-Zoll Toothpick",
-  "item.fpvdrone.long_range": "7-Zoll Long Range"
+  "block.fpvdrone.tiny_whoop": "Tiny Whoop",
+  "block.fpvdrone.freestyle": "5-Zoll Freestyle",
+  "block.fpvdrone.racer": "Racer",
+  "block.fpvdrone.cinewhoop": "Cinewhoop",
+  "block.fpvdrone.toothpick": "3-Zoll Toothpick",
+  "block.fpvdrone.long_range": "7-Zoll Long Range",
+  "item.fpvdrone.remote": "FPV-Fernbedienung",
+  "item.fpvdrone.goggles": "FPV-Goggles"
 }
