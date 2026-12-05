@@ -1,0 +1,31 @@
+package de.fpvdrone;
+
+/**
+ * Flugwerte je Drohne. Hier kannst du frei tunen.
+ * thrustToWeight: Schub/Gewicht. drag: Luftwiderstand (1/m). radius: Kollisionsradius in Blöcken.
+ * maxRate: maximale Drehrate in Grad/s (Roll/Pitch), yawRate ebenso für Yaw.
+ * expo: 0..1, macht die Stickmitte feinfühliger. response: wie schnell die Drohne den Rates folgt.
+ * camTilt: Kamerawinkel in Grad.
+ */
+public enum DroneType {
+    TINY_WHOOP("Tiny Whoop", 3.0, 0.12, 0.15, 500, 400, 0.45, 18, 15),
+    FREESTYLE("5-Zoll Freestyle", 7.0, 0.030, 0.25, 700, 500, 0.35, 22, 25),
+    RACER("Racer", 10.0, 0.018, 0.22, 850, 600, 0.25, 30, 40),
+    CINEWHOOP("Cinewhoop / Long Range", 3.5, 0.050, 0.30, 350, 250, 0.50, 10, 10);
+
+    public final String title;
+    public final double thrustToWeight, drag, radius, maxRate, yawRate, expo, response, camTilt;
+
+    DroneType(String title, double twr, double drag, double radius, double maxRate, double yawRate,
+              double expo, double response, double camTilt) {
+        this.title = title;
+        this.thrustToWeight = twr;
+        this.drag = drag;
+        this.radius = radius;
+        this.maxRate = maxRate;
+        this.yawRate = yawRate;
+        this.expo = expo;
+        this.response = response;
+        this.camTilt = camTilt;
+    }
+}
