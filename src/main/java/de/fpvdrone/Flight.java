@@ -52,7 +52,30 @@ public final class Flight {
         else keyboardAngle = !keyboardAngle;
     }
 
+    private DroneType heldDrone() {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return null;
+        var item = player.getMainHandItem().getItem();
+        for (DroneType t : DroneType.values()) {
+            if (FpvDrone.ITEMS[t.ordinal()] == item) return t;
+        }
+        return null;
+    }
+
+    /** Einmal pro Tick: Der Gegenstand in der Haupthand bestimmt die Drohne. */
+    public void followHeldItem() {
+        DroneType held = heldDrone();
+        if (held == null || held == type || settings.open) return;
+        type = held;
+        say("Drohne: " + type.title);
+        if (active) reset();
+    }
+
     public void nextDrone() {
+        if (heldDrone() != null && !settings.open) {
+            say("Die Drohne in deiner Hand ist ausgewählt.");
+            return;
+        }
         type = DroneType.values()[(type.ordinal() + 1) % DroneType.values().length];
         if (active) reset(); // neue Drohne, neuer Akku
         say("Drohne: " + type.title);

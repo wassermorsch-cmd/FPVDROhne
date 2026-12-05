@@ -1,4 +1,4 @@
-# FPV Drone (Fabric, Minecraft Java 26.3), Version 0.5.0
+# FPV Drone (Fabric, Minecraft Java 26.3), Version 0.6.0
 
 Stand: erster Entwurf. Die Flugphysik ist separat getestet, die Mod selbst wurde
 noch NICHT gegen Minecraft kompiliert oder im Spiel gestartet.
@@ -34,6 +34,7 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 ## Grenzen
 - Nur Client. Die Spielfigur bleibt stehen (und ist angreifbar).
 - Reichweite = geladene Chunks um die Spielfigur.
-- Noch kein sichtbares Drohnenmodell.
+- 3D-Modelle gibt es für die Gegenstände, nicht für die fliegende Drohne.
+- Drohnen: Kreativinventar "Werkzeuge" oder /give @s fpvdrone:racer (nur Einzelspieler).
 - Blickfeld über die Minecraft-Option "Sichtfeld" einstellen (z. B. 110).
 - Flugwerte stehen in DroneType.java.

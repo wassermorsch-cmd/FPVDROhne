@@ -25,6 +25,8 @@ public final class MotorSound {
             case FREESTYLE -> 180;
             case RACER -> 230;
             case CINEWHOOP -> 150;
+            case TOOTHPICK -> 300;
+            case LONG_RANGE -> 130;
         };
         targetHz = low * (1 + 2.2 * Math.sqrt(Math.max(0, throttle)));
         targetVolume = running ? (0.10 + 0.18 * throttle) * gain : 0;
