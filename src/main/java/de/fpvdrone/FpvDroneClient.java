@@ -47,7 +47,7 @@ public final class FpvDroneClient implements ClientModInitializer {
 
     private static KeyMapping key(String name, int code, KeyMapping.Category category) {
         return KeyMappingHelper.registerKeyMapping(
-                new KeyMapping("key.fpvdrone." + name, InputConstants.Type.KEYSYM, code, category));
+                new KeyMapping("key.fpvdrone." + name, InputConstants.Type.KEYBOARD, code, category));
     }
 
     private static void drawOsd(GuiGraphicsExtractor g, DeltaTracker delta) {
