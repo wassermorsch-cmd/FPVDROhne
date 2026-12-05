@@ -5,5 +5,7 @@
   "key.fpvdrone.drone": "Drohne wechseln",
   "key.fpvdrone.mode": "Acro/Angle wechseln",
   "key.fpvdrone.reset": "Drohne zurücksetzen",
-  "key.fpvdrone.mute": "Motorsound an/aus"
+  "key.fpvdrone.mute": "Motorsound an/aus",
+  "key.fpvdrone.gate": "Renntor setzen",
+  "key.fpvdrone.ungate": "Letztes Renntor entfernen"
 }

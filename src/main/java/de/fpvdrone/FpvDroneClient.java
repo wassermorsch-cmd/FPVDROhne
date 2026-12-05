@@ -24,6 +24,9 @@ public final class FpvDroneClient implements ClientModInitializer {
 
         KeyMapping mute = key("mute", InputConstants.KEY_B, category);
 
+        KeyMapping gate = key("gate", InputConstants.KEY_H, category);
+        KeyMapping ungate = key("ungate", InputConstants.KEY_U, category);
+
         Flight flight = Flight.INSTANCE;
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) {
@@ -46,6 +49,8 @@ public final class FpvDroneClient implements ClientModInitializer {
                 flight.muted = !flight.muted;
                 flight.say(flight.muted ? "Motorsound aus" : "Motorsound an");
             }
+            while (gate.consumeClick()) flight.placeGate();
+            while (ungate.consumeClick()) flight.removeGate();
             flight.updateSound();
         });
 
@@ -120,8 +125,17 @@ public final class FpvDroneClient implements ClientModInitializer {
         g.text(font, String.format("%.1fV %d%%", volts, (int) Math.ceil(f.battery * 100)), w - 70, h - 24,
                 batteryColor, true);
 
-        g.text(font, f.soundStatus(), 8, 62, white, true);
+        if (f.soundStatus().contains("FEHLER")) g.text(font, f.soundStatus(), 8, 62, white, true);
 
+        GateOverlay.draw(g, f);
+        Course c = f.course;
+        if (!c.gates.isEmpty()) {
+            double best = c.best(f.type);
+            String line = String.format("Tor %d/%d   Zeit %.2f   Letzte %s   Best %s", c.next + 1, c.gates.size(),
+                    c.time, c.lastLap > 0 ? String.format("%.2f", c.lastLap) : "-",
+                    best > 0 ? String.format("%.2f", best) : "-");
+            g.text(font, line, w / 2 - font.width(line) / 2, 8, white, true);
+        }
         drawHorizon(g, f, w / 2, h / 2);
         drawStick(g, w / 2 - 30, h - 75, s[3], s[0] * 2 - 1); // links: Yaw / Throttle
         drawStick(g, w / 2 + 30, h - 75, s[1], s[2]);         // rechts: Roll / Pitch

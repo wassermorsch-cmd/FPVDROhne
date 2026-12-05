@@ -12,6 +12,8 @@ public final class Flight {
     public final DronePhysics physics = new DronePhysics();
     private final MotorSound sound = new MotorSound();
     public boolean muted;
+    public final Course course = new Course(net.fabricmc.loader.api.FabricLoader.getInstance()
+            .getConfigDir().resolve("fpvdrone-strecke.properties"));
     public DroneType type = DroneType.TINY_WHOOP;
     public boolean active;
     private boolean armed;
@@ -79,6 +81,7 @@ public final class Flight {
         crashed = false;
         battery = 1;
         flightSeconds = 0;
+        course.restart();
         last = System.nanoTime();
     }
 
@@ -121,10 +124,15 @@ public final class Flight {
 
         int steps = Math.max(1, (int) Math.ceil(dt / 0.004));
         for (int i = 0; i < steps; i++) {
+            double x = physics.pos.x, y = physics.pos.y, z = physics.pos.z;
             physics.step(dt / steps, type, s[0], s[1], s[2], s[3], angleMode(), collision);
+            if (!crashed && course.step(dt / steps, type, x, y, z, physics.pos.x, physics.pos.y, physics.pos.z)) {
+                say(String.format("Runde: %.2f s", course.lastLap));
+            }
         }
         if (physics.impact > type.crashSpeed) {
             crashed = true;
+            course.restart();
             armed = false;
         }
         physics.impact = 0;
@@ -144,6 +152,24 @@ public final class Flight {
 
     public String soundStatus() {
         return muted ? "Sound: stumm (B drücken)" : sound.status();
+    }
+
+    /** In FPV: Tor an der Drohne. Sonst: Tor dort, wo die Spielfigur steht und hinschaut. */
+    public void placeGate() {
+        var player = Minecraft.getInstance().player;
+        if (active) {
+            var forward = physics.rot.transform(new org.joml.Vector3d(0, 0, -1));
+            course.add(physics.pos.x, physics.pos.y, physics.pos.z, forward.x, forward.z);
+        } else {
+            double yaw = Math.toRadians(player.getYRot());
+            course.add(player.getX(), player.getY() + Course.HALF, player.getZ(), -Math.sin(yaw), Math.cos(yaw));
+        }
+        say("Tor " + course.gates.size() + " gesetzt");
+    }
+
+    public void removeGate() {
+        course.removeLast();
+        say("Noch " + course.gates.size() + " Tore");
     }
 
     public Quaternionf cameraRotation() {
