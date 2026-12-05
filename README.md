@@ -1,4 +1,4 @@
-# FPV Drone (Fabric, Minecraft Java 26.3), Version 0.4.0
+# FPV Drone (Fabric, Minecraft Java 26.3), Version 0.5.0
 
 Stand: erster Entwurf. Die Flugphysik ist separat getestet, die Mod selbst wurde
 noch NICHT gegen Minecraft kompiliert oder im Spiel gestartet.
@@ -27,6 +27,7 @@ V  FPV starten/beenden      K  kalibrieren
 N  Drohne wechseln          M  Acro/Angle (ohne Schalter)
 J  Drohne zurücksetzen      B  Motorsound an/aus
 H  Renntor setzen           U  letztes Tor entfernen
+O  Einstellungsmenü (rechter Stick; N wechselt auch im Menü die Drohne)
 
 Nach dem Start muss Throttle einmal ganz unten sein.
 

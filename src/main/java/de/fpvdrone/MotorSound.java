@@ -19,7 +19,7 @@ public final class MotorSound {
     private double hz = 200, volume, noise;
 
     /** Lautstärke 0 bedeutet still. */
-    public void set(DroneType type, double throttle, boolean running) {
+    public void set(DroneType type, double throttle, boolean running, double gain) {
         double low = switch (type) {
             case TINY_WHOOP -> 420;
             case FREESTYLE -> 180;
@@ -27,7 +27,7 @@ public final class MotorSound {
             case CINEWHOOP -> 150;
         };
         targetHz = low * (1 + 2.2 * Math.sqrt(Math.max(0, throttle)));
-        targetVolume = running ? 0.10 + 0.18 * throttle : 0;
+        targetVolume = running ? (0.10 + 0.18 * throttle) * gain : 0;
         if (running && thread == null) {
             thread = new Thread(this::play, "fpvdrone-sound");
             thread.setDaemon(true);

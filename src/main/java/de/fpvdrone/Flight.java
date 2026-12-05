@@ -14,6 +14,8 @@ public final class Flight {
     public boolean muted;
     public final Course course = new Course(net.fabricmc.loader.api.FabricLoader.getInstance()
             .getConfigDir().resolve("fpvdrone-strecke.properties"));
+    public final Settings settings = new Settings(net.fabricmc.loader.api.FabricLoader.getInstance()
+            .getConfigDir().resolve("fpvdrone-einstellungen.properties"));
     public DroneType type = DroneType.TINY_WHOOP;
     public boolean active;
     private boolean armed;
@@ -96,7 +98,7 @@ public final class Flight {
             active = false;
             return;
         }
-        if (mc.isPaused()) return;
+        if (mc.isPaused() || settings.open) return;
 
         double[] s = radio.sticks();
         Boolean armSwitch = radio.armSwitch();
@@ -147,7 +149,7 @@ public final class Flight {
         Minecraft mc = Minecraft.getInstance();
         boolean running = active && armed && !muted && mc.player != null && !mc.isPaused()
                 && radio.connected();
-        sound.set(type, running ? radio.sticks()[0] : 0, running);
+        sound.set(type, running ? radio.sticks()[0] : 0, running, settings.volume / 100.0);
     }
 
     public String soundStatus() {
@@ -170,6 +172,24 @@ public final class Flight {
     public void removeGate() {
         course.removeLast();
         say("Noch " + course.gates.size() + " Tore");
+    }
+
+    public void toggleMenu() {
+        if (!settings.open && !(radio.connected() && radio.calibrated())) {
+            say("Für das Menü Funke anschließen und kalibrieren.");
+            return;
+        }
+        settings.toggle();
+        armed = false;
+        lastArmSwitch = true;
+        course.restart();
+    }
+
+    /** Einmal pro Tick. */
+    public void menuTick() {
+        if (!settings.open) return;
+        double[] s = radio.sticks();
+        settings.navigate(type, s[1], s[2], System.currentTimeMillis());
     }
 
     public Quaternionf cameraRotation() {

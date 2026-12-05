@@ -27,10 +27,13 @@ public final class FpvDroneClient implements ClientModInitializer {
         KeyMapping gate = key("gate", InputConstants.KEY_H, category);
         KeyMapping ungate = key("ungate", InputConstants.KEY_U, category);
 
+        KeyMapping menu = key("menu", InputConstants.KEY_O, category);
+
         Flight flight = Flight.INSTANCE;
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) {
                 flight.active = false;
+                if (flight.settings.open) flight.settings.toggle();
                 flight.updateSound();
                 return;
             }
@@ -51,6 +54,8 @@ public final class FpvDroneClient implements ClientModInitializer {
             }
             while (gate.consumeClick()) flight.placeGate();
             while (ungate.consumeClick()) flight.removeGate();
+            while (menu.consumeClick()) flight.toggleMenu();
+            flight.menuTick();
             flight.updateSound();
         });
 
@@ -100,6 +105,16 @@ public final class FpvDroneClient implements ClientModInitializer {
             g.text(font, f.radio.name(), 8, 32, white, true);
         }
         if (f.hasMessage()) g.text(font, f.message, 8, 48, yellow, true);
+        if (f.settings.open) {
+            int x = w / 2 - 100, y = h / 2 - 60;
+            g.fill(x - 8, y - 8, x + 208, y + 24 + 12 * f.settings.rows() + 14, 0xC0000000);
+            g.text(font, "Einstellungen: " + f.type.title, x, y, yellow, true);
+            for (int i = 0; i < f.settings.rows(); i++) {
+                g.text(font, f.settings.line(f.type, i), x, y + 18 + 12 * i, i == f.settings.row ? yellow : white, true);
+            }
+            g.text(font, "Rechter Stick: wählen/ändern   O: schließen", x - 4, y + 22 + 12 * f.settings.rows(), white, true);
+            return;
+        }
         if (!f.active) return;
 
         double[] s = f.radio.sticks();

@@ -15,7 +15,8 @@ public enum DroneType {
     CINEWHOOP("Cinewhoop / Long Range", 3.5, 0.050, 0.30, 350, 250, 0.50, 10, 10, 4, 480, 9);
 
     public final String title;
-    public final double thrustToWeight, drag, radius, maxRate, yawRate, expo, response, camTilt, batterySeconds, crashSpeed;
+    public final double thrustToWeight, drag, radius, response, batterySeconds, crashSpeed;
+    public double maxRate, yawRate, expo, camTilt; // im Spiel einstellbar
     public final int cells;
 
     DroneType(String title, double twr, double drag, double radius, double maxRate, double yawRate,
