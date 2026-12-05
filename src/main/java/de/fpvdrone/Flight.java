@@ -10,9 +10,15 @@ public final class Flight {
 
     public final Radio radio = new Radio();
     public final DronePhysics physics = new DronePhysics();
+    private final MotorSound sound = new MotorSound();
+    public boolean muted;
     public DroneType type = DroneType.TINY_WHOOP;
     public boolean active;
     private boolean armed;
+    private boolean lastArmSwitch = true;
+    public boolean crashed;
+    public double battery = 1;
+    public double flightSeconds;
     private boolean keyboardAngle = true;
     private long last;
     private Object level;
@@ -44,6 +50,7 @@ public final class Flight {
 
     public void nextDrone() {
         type = DroneType.values()[(type.ordinal() + 1) % DroneType.values().length];
+        if (active) reset(); // neue Drohne, neuer Akku
         say("Drohne: " + type.title);
     }
 
@@ -68,6 +75,10 @@ public final class Flight {
                 player.getZ() + Math.cos(yaw) * 1.5, player.getYRot());
         level = Minecraft.getInstance().level;
         armed = false;
+        lastArmSwitch = true; // Schalter muss erst aus, dann wieder an
+        crashed = false;
+        battery = 1;
+        flightSeconds = 0;
         last = System.nanoTime();
     }
 
@@ -85,9 +96,24 @@ public final class Flight {
         if (mc.isPaused()) return;
 
         double[] s = radio.sticks();
-        if (!radio.connected()) armed = false; // Failsafe
-        else if (!armed && s[0] < 0.05) armed = true;
-        if (!armed) s = new double[4];
+        Boolean armSwitch = radio.armSwitch();
+        if (!radio.connected() || crashed || battery <= 0) {
+            armed = false; // Failsafe, Crash oder Akku leer
+        } else if (armSwitch == null) {
+            if (!armed && s[0] < 0.05) armed = true;
+        } else if (!armSwitch) {
+            armed = false;
+        } else if (!lastArmSwitch && s[0] < 0.05) {
+            armed = true;
+        }
+        if (armSwitch != null) lastArmSwitch = armSwitch;
+        if (!armed) {
+            s = new double[4];
+        } else {
+            // Bei Halbgas ist der Faktor ungefähr 1
+            battery = Math.max(0, battery - dt * (0.2 + 2.26 * Math.pow(s[0], 1.5)) / type.batterySeconds);
+            flightSeconds += dt;
+        }
 
         var world = mc.level;
         DronePhysics.Collision collision = (x, y, z, r) ->
@@ -97,6 +123,27 @@ public final class Flight {
         for (int i = 0; i < steps; i++) {
             physics.step(dt / steps, type, s[0], s[1], s[2], s[3], angleMode(), collision);
         }
+        if (physics.impact > type.crashSpeed) {
+            crashed = true;
+            armed = false;
+        }
+        physics.impact = 0;
+    }
+
+    public double voltage(double throttle) {
+        return type.cells * (3.5 + 0.7 * battery - 0.25 * throttle);
+    }
+
+    /** Einmal pro Tick, auch wenn FPV aus ist, damit der Sound sicher verstummt. */
+    public void updateSound() {
+        Minecraft mc = Minecraft.getInstance();
+        boolean running = active && armed && !muted && mc.player != null && !mc.isPaused()
+                && radio.connected();
+        sound.set(type, running ? radio.sticks()[0] : 0, running);
+    }
+
+    public String soundStatus() {
+        return muted ? "Sound: stumm (B drücken)" : sound.status();
     }
 
     public Quaternionf cameraRotation() {

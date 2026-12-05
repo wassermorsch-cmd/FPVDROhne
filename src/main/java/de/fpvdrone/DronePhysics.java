@@ -16,10 +16,13 @@ public final class DronePhysics {
     public final Vector3d vel = new Vector3d();
     public final Quaterniond rot = new Quaterniond();
     private final Vector3d omega = new Vector3d();
+    /** Härtester Aufprall (m/s) seit dem letzten Zurücksetzen dieses Werts. */
+    public double impact;
 
     public void reset(double x, double y, double z, double yawDegrees) {
         pos.set(x, y, z);
         vel.zero();
+        impact = 0;
         omega.zero();
         rot.rotationY(Math.PI - Math.toRadians(yawDegrees));
     }
@@ -84,6 +87,7 @@ public final class DronePhysics {
                 Vector3d next = new Vector3d(pos);
                 next.setComponent(axis, next.get(axis) + v * h);
                 if (world.blocked(next.x, next.y, next.z, r)) {
+                    impact = Math.max(impact, Math.abs(v));
                     vel.setComponent(axis, -v * 0.2);
                     if (axis == 1 && v < 0) { // Bodenreibung
                         vel.x *= 0.9;

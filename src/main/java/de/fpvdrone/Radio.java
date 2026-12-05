@@ -26,6 +26,8 @@ public final class Radio {
     private final double[] full = {1, 1, 1, 1};
     private int modeAxis = -1;
     private double modeAcro, modeAngle;
+    private int armAxis = -1;
+    private double armOff, armOn;
     private boolean calibrated;
 
     private int step = -1;
@@ -110,6 +112,14 @@ public final class Radio {
         return Math.abs(a[modeAxis] - modeAngle) < Math.abs(a[modeAxis] - modeAcro);
     }
 
+    /** null, wenn kein Arm-Schalter kalibriert ist. */
+    public Boolean armSwitch() {
+        if (!connected() || armAxis < 0) return null;
+        double[] a = raw();
+        if (armAxis >= a.length) return null;
+        return Math.abs(a[armAxis] - armOn) < Math.abs(a[armAxis] - armOff);
+    }
+
     public boolean calibrated() {
         return calibrated;
     }
@@ -120,12 +130,13 @@ public final class Radio {
 
     public String prompt() {
         return switch (step) {
-            case 0 -> "1/6: Throttle ganz unten, andere Sticks mittig, Schalter auf ACRO";
-            case 1 -> "2/6: Throttle ganz nach OBEN halten";
-            case 2 -> "3/6: Roll ganz nach RECHTS halten";
-            case 3 -> "4/6: Pitch ganz nach VORNE (oben) halten";
-            case 4 -> "5/6: Yaw ganz nach RECHTS halten";
-            case 5 -> "6/6: Schalter auf ANGLE legen (oder ohne Schalter einfach weiter)";
+            case 0 -> "1/7: Throttle ganz unten, andere Sticks mittig, Schalter auf ACRO und DISARM";
+            case 1 -> "2/7: Throttle ganz nach OBEN halten";
+            case 2 -> "3/7: Roll ganz nach RECHTS halten";
+            case 3 -> "4/7: Pitch ganz nach VORNE (oben) halten";
+            case 4 -> "5/7: Yaw ganz nach RECHTS halten";
+            case 5 -> "6/7: Modus-Schalter auf ANGLE (ohne Schalter einfach weiter)";
+            case 6 -> "7/7: Arm-Schalter auf ARM (ohne Schalter einfach weiter)";
             default -> "";
         };
     }
@@ -145,6 +156,7 @@ public final class Radio {
         if (step == 0) {
             baseline = now;
             modeAxis = -1;
+            armAxis = -1;
         } else if (step <= 4) {
             int channel = step - 1;
             int best = biggestChange(now, channel);
@@ -152,12 +164,19 @@ public final class Radio {
             axis[channel] = best;
             rest[channel] = baseline[best];
             full[channel] = now[best];
-        } else {
+        } else if (step == 5) {
             int best = biggestChange(now, 4);
             if (best >= 0) {
                 modeAxis = best;
                 modeAcro = baseline[best];
                 modeAngle = now[best];
+            }
+        } else {
+            int best = biggestChange(now, 4);
+            if (best >= 0) {
+                armAxis = best;
+                armOff = baseline[best];
+                armOn = now[best];
             }
             step = -1;
             calibrated = true;
@@ -173,6 +192,7 @@ public final class Radio {
         for (int i = 0; i < now.length && i < baseline.length; i++) {
             boolean used = false;
             for (int c = 0; c < assigned; c++) used |= axis[c] == i;
+            if (step == 6) used |= i == modeAxis;
             double d = Math.abs(now[i] - baseline[i]);
             if (!used && d > most) {
                 most = d;
@@ -195,6 +215,9 @@ public final class Radio {
             modeAxis = Integer.parseInt(p.getProperty("modeAxis"));
             modeAcro = Double.parseDouble(p.getProperty("modeAcro"));
             modeAngle = Double.parseDouble(p.getProperty("modeAngle"));
+            armAxis = Integer.parseInt(p.getProperty("armAxis", "-1"));
+            armOff = Double.parseDouble(p.getProperty("armOff", "0"));
+            armOn = Double.parseDouble(p.getProperty("armOn", "0"));
             calibrated = true;
         } catch (IOException | RuntimeException e) {
             calibrated = false; // kaputte Datei: neu kalibrieren
@@ -211,6 +234,9 @@ public final class Radio {
         p.setProperty("modeAxis", Integer.toString(modeAxis));
         p.setProperty("modeAcro", Double.toString(modeAcro));
         p.setProperty("modeAngle", Double.toString(modeAngle));
+        p.setProperty("armAxis", Integer.toString(armAxis));
+        p.setProperty("armOff", Double.toString(armOff));
+        p.setProperty("armOn", Double.toString(armOn));
         try (Writer w = Files.newBufferedWriter(FILE)) {
             p.store(w, "FPV Drone Kalibrierung");
         } catch (IOException e) {
