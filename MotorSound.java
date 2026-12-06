@@ -12,26 +12,34 @@ public final class MotorSound {
     private volatile double targetHz = 200;
     private volatile double targetVolume;
     private Thread thread;
+    private volatile String state = "nicht gestartet (nicht armed oder stumm)";
 
     private final double[] phase = new double[4];
     private final java.util.Random random = new java.util.Random();
     private double hz = 200, volume, noise;
 
     /** Lautstärke 0 bedeutet still. */
-    public void set(DroneType type, double throttle, boolean running) {
+    public void set(DroneType type, double throttle, boolean running, double gain) {
         double low = switch (type) {
             case TINY_WHOOP -> 420;
             case FREESTYLE -> 180;
             case RACER -> 230;
             case CINEWHOOP -> 150;
+            case TOOTHPICK -> 300;
+            case LONG_RANGE -> 130;
         };
         targetHz = low * (1 + 2.2 * Math.sqrt(Math.max(0, throttle)));
-        targetVolume = running ? 0.10 + 0.18 * throttle : 0;
+        targetVolume = running ? (0.10 + 0.18 * throttle) * gain : 0;
         if (running && thread == null) {
             thread = new Thread(this::play, "fpvdrone-sound");
             thread.setDaemon(true);
             thread.start();
         }
+    }
+
+    /** Diagnosezeile für die Anzeige im Spiel. */
+    public String status() {
+        return "Sound: " + state + ", Pegel " + Math.round(targetVolume * 100);
     }
 
     void fill(byte[] out) {
@@ -58,6 +66,7 @@ public final class MotorSound {
             try (SourceDataLine line = AudioSystem.getSourceDataLine(format)) {
                 line.open(format, 8192);
                 line.start();
+                state = "läuft";
                 byte[] buffer = new byte[1024];
                 while (true) {
                     fill(buffer);
@@ -65,6 +74,7 @@ public final class MotorSound {
                 }
             }
         } catch (Throwable e) { // Sound ist optional, das Spiel soll weiterlaufen
+            state = "FEHLER " + e;
             System.err.println("[fpvdrone] Kein Motorsound: " + e);
         }
     }

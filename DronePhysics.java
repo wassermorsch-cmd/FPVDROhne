@@ -34,6 +34,18 @@ public final class DronePhysics {
     /** throttle 0..1; roll/pitch/yaw -1..1 (positiv: rechts, nach vorne, rechts). */
     public void step(double dt, DroneType t, double throttle, double roll, double pitch, double yaw,
                      boolean angleMode, Collision world) {
+        // Am Boden ohne genug Schub: flach liegen, nur gieren und leicht rutschen.
+        boolean grounded = world.blocked(pos.x, pos.y - 0.05, pos.z, t.radius) && throttle * t.thrustToWeight < 1;
+        double slidePitch = 0, slideRoll = 0;
+        if (grounded) {
+            if (throttle > 0.03) {
+                slidePitch = pitch;
+                slideRoll = roll;
+            }
+            pitch = 0;
+            roll = 0;
+            angleMode = true;
+        }
         double wantX, wantZ;
         double wantY = -curve(yaw, t.expo) * Math.toRadians(t.yawRate);
 
@@ -73,6 +85,18 @@ public final class DronePhysics {
         acc.y -= G;
         acc.sub(new Vector3d(vel).mul(t.drag * vel.length() + 0.1));
         vel.add(acc.mul(dt));
+        if (grounded) {
+            Vector3d ahead = rot.transform(new Vector3d(0, 0, -1));
+            double len = Math.hypot(ahead.x, ahead.z);
+            if (len > 0.1) {
+                double fx = ahead.x / len, fz = ahead.z / len; // rechts ist (-fz, fx)
+                vel.x += (fx * slidePitch - fz * slideRoll) * 2.5 * dt;
+                vel.z += (fz * slidePitch + fx * slideRoll) * 2.5 * dt;
+            }
+            double friction = Math.exp(-1.5 * dt);
+            vel.x *= friction;
+            vel.z *= friction;
+        }
         move(dt, t.radius, world);
     }
 
@@ -88,8 +112,8 @@ public final class DronePhysics {
                 next.setComponent(axis, next.get(axis) + v * h);
                 if (world.blocked(next.x, next.y, next.z, r)) {
                     impact = Math.max(impact, Math.abs(v));
-                    vel.setComponent(axis, -v * 0.2);
-                    if (axis == 1 && v < 0) { // Bodenreibung
+                    vel.setComponent(axis, axis == 1 && Math.abs(v) < 1 ? 0 : -v * 0.2);
+                    if (axis == 1 && v < -1) { // Reibung beim harten Aufsetzen
                         vel.x *= 0.9;
                         vel.z *= 0.9;
                     }
