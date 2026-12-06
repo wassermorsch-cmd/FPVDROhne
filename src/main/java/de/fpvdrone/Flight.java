@@ -163,7 +163,7 @@ public final class Flight {
                     s.shrink(1);
                     var old = p.getItemBySlot(head).copy();
                     p.setItemSlot(head, one);
-                    if (!old.isEmpty() && !inv.add(old)) p.drop(old, false);
+                    if (!old.isEmpty() && !inv.add(old)) net.minecraft.world.Containers.dropItemStack(p.level(), p.getX(), p.getY(), p.getZ(), old);
                     break;
                 }
             }
@@ -195,7 +195,7 @@ public final class Flight {
             if (worn.getItem() != FpvDrone.GOGGLES) return;
             var copy = worn.copy();
             p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
-            if (!p.getInventory().add(copy)) p.drop(copy, false);
+            if (!p.getInventory().add(copy)) net.minecraft.world.Containers.dropItemStack(p.level(), p.getX(), p.getY(), p.getZ(), copy);
         });
     }
 
