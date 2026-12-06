@@ -29,6 +29,8 @@ public final class FpvDroneClient implements ClientModInitializer {
 
         KeyMapping menu = key("menu", InputConstants.KEY_O, category);
 
+        findHandClass();
+
         Flight flight = Flight.INSTANCE;
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) {
@@ -101,6 +103,45 @@ public final class FpvDroneClient implements ClientModInitializer {
         int px = cx + (int) Math.round(x * 16);
         int py = cy - (int) Math.round(y * 16);
         g.fill(px - 2, py - 2, px + 3, py + 3, 0xFFFFFFFF);
+    }
+
+    /** Diagnose: schreibt ins Log, wie die Klasse der Hand-Darstellung in dieser Minecraft-Version heißt. */
+    private static void findHandClass() {
+        Thread t = new Thread(() -> {
+            try {
+                var container = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft");
+                if (container.isEmpty()) {
+                    System.out.println("[fpvdrone] HAND: Minecraft-Container nicht gefunden");
+                    return;
+                }
+                for (java.nio.file.Path root : container.get().getRootPaths()) {
+                    try (var stream = java.nio.file.Files.walk(root)) {
+                        stream.filter(p -> p.getFileName() != null && p.getFileName().toString().contains("InHand"))
+                                .forEach(p -> {
+                                    String name = root.relativize(p).toString().replace('/', '.').replace('\\', '.');
+                                    System.out.println("[fpvdrone] HAND: gefunden " + name);
+                                    if (name.endsWith(".class")) describe(name.substring(0, name.length() - 6));
+                                });
+                    }
+                }
+                System.out.println("[fpvdrone] HAND: Suche beendet");
+            } catch (Throwable e) {
+                System.out.println("[fpvdrone] HAND: Suche fehlgeschlagen: " + e);
+            }
+        }, "fpvdrone-scan");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void describe(String className) {
+        try {
+            Class<?> c = Class.forName(className, false, FpvDroneClient.class.getClassLoader());
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                if (m.getName().contains("Hand")) System.out.println("[fpvdrone] HAND: " + m.toGenericString());
+            }
+        } catch (Throwable e) {
+            System.out.println("[fpvdrone] HAND: Klasse nicht ladbar: " + className + " (" + e + ")");
+        }
     }
 
     private static KeyMapping key(String name, int code, KeyMapping.Category category) {
