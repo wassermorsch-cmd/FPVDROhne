@@ -12,10 +12,6 @@ public abstract class HandMixin {
     @Inject(method = "submitHandsWithItems", at = @At("HEAD"), cancellable = true)
     private void fpvdrone$hideHand(CallbackInfo ci) {
         if (!Flight.INSTANCE.active) return;
-        var player = net.minecraft.client.Minecraft.getInstance().player;
-        // Die Fernbedienung bleibt beim Fliegen in der Hand
-        if (player != null && (player.getMainHandItem().getItem() == de.fpvdrone.FpvDrone.REMOTE
-                || player.getOffhandItem().getItem() == de.fpvdrone.FpvDrone.REMOTE)) return;
         ci.cancel();
     }
 }
