@@ -60,6 +60,20 @@ public final class FpvDroneClient implements ClientModInitializer {
             flight.updateSound();
         });
 
+        // Im Flug die normale Anzeige (Hotbar, Herzen usw.) ausblenden. Unbekannte Namen werden übersprungen.
+        for (String name : new String[] {"hotbar", "armor_bar", "health_bar", "food_bar", "air_bar", "mount_health",
+                "info_bar", "experience_level", "held_item_tooltip"}) {
+            try {
+                HudElementRegistry.replaceElement(Identifier.fromNamespaceAndPath("minecraft", name),
+                        original -> (g, d) -> {
+                            if (!Flight.INSTANCE.active) original.extractRenderState(g, d);
+                        });
+                System.out.println("[fpvdrone] HUD-Teil wird im Flug ausgeblendet: " + name);
+            } catch (RuntimeException e) {
+                System.err.println("[fpvdrone] HUD-Teil NICHT ausgeblendet: " + name + " (" + e + ")");
+            }
+        }
+
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("fpvdrone", "osd"),
                 FpvDroneClient::drawOsd);
     }
