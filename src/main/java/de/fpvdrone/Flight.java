@@ -88,6 +88,15 @@ public final class Flight {
     public void toggle() {
         if (active) {
             active = false;
+            land();
+        } else if (!paired()) {
+            say(remotePad == null && gogglesPad == null
+                    ? "Erst verbinden: auf die hingestellte Drohne zielen, Rechtsklick mit Fernbedienung und mit Goggles."
+                    : remotePad == null ? "Fernbedienung ist noch nicht verbunden."
+                    : gogglesPad == null ? "Goggles sind noch nicht verbunden."
+                    : "Fernbedienung und Goggles gehören nicht zur selben Drohne (oder sie wurde abgebaut).");
+        } else if (tooFar()) {
+            say("Du bist zu weit von der verbundenen Drohne weg (max. 10 Blöcke).");
         } else if (!radio.connected()) {
             say("Keine Funke gefunden. USB anstecken und 'Joystick' wählen.");
         } else if (!radio.calibrated()) {
@@ -99,10 +108,80 @@ public final class Flight {
     }
 
     private boolean fromPad;
+    private net.minecraft.core.BlockPos remotePad, gogglesPad;
+
+    /** Typ der Drohne, die an dieser Stelle steht, sonst null. */
+    public DroneType padType(net.minecraft.core.BlockPos pos) {
+        var block = Minecraft.getInstance().level.getBlockState(pos).getBlock();
+        for (DroneType t : DroneType.values()) {
+            if (FpvDrone.BLOCKS[t.ordinal()] == block) return t;
+        }
+        return null;
+    }
+
+    public void pairRemote(net.minecraft.core.BlockPos pos) {
+        remotePad = pos;
+        say(padType(pos).title + ": Fernbedienung verbunden" + (paired() ? " - Goggles auch, bereit!" : ". Jetzt die Goggles verbinden."));
+    }
+
+    public void pairGoggles(net.minecraft.core.BlockPos pos) {
+        gogglesPad = pos;
+        say(padType(pos).title + ": Goggles verbunden" + (paired() ? " - Fernbedienung auch, bereit!" : ". Jetzt die Fernbedienung verbinden."));
+    }
+
+    /** Beim Beenden: Die Drohne steht danach genau dort, wo sie gelandet ist. */
+    private void land() {
+        var mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        if (server == null || mc.level == null || remotePad == null) return;
+        DroneType t = padType(remotePad);
+        if (t == null) return;
+        var from = remotePad;
+        int x = (int) Math.floor(physics.pos.x);
+        int z = (int) Math.floor(physics.pos.z);
+        int y = (int) Math.floor(physics.pos.y);
+        var target = new net.minecraft.core.BlockPos(x, y, z);
+        // nach unten bis auf festen Boden suchen
+        for (int i = 0; i < 64 && target.getY() > mc.level.getMinY(); i++) {
+            var below = target.below();
+            if (!mc.level.getBlockState(below).getCollisionShape(mc.level, below).isEmpty()) break;
+            target = below;
+        }
+        if (!mc.level.getBlockState(target).isAir() && !target.equals(from)) {
+            target = from; // kein Platz: bleibt wo sie war
+        }
+        final var to = target;
+        final var block = FpvDrone.BLOCKS[t.ordinal()];
+        var dim = mc.level.dimension();
+        server.execute(() -> {
+            var lvl = server.getLevel(dim);
+            if (lvl == null || to.equals(from)) return;
+            lvl.setBlock(from, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            lvl.setBlock(to, block.defaultBlockState(), 3);
+        });
+        remotePad = to;
+        gogglesPad = to;
+        say(t.title + ": gelandet. Fernbedienung und Goggles bleiben verbunden.");
+    }
+
+    private boolean tooFar() {
+        var p = Minecraft.getInstance().player;
+        return p.distanceToSqr(remotePad.getX() + 0.5, remotePad.getY() + 0.5, remotePad.getZ() + 0.5) > 100;
+    }
+
+    /** Fernbedienung und Goggles gehören zur selben, noch stehenden Drohne. */
+    public boolean paired() {
+        return remotePad != null && remotePad.equals(gogglesPad) && Minecraft.getInstance().level != null
+                && padType(remotePad) != null;
+    }
 
     /** Nächste hingestellte Drohne im Umkreis von 6 Blöcken, sonst null. Setzt auch den Typ. */
     private net.minecraft.core.BlockPos findPad() {
         var mc = Minecraft.getInstance();
+        if (paired()) {
+            type = padType(remotePad);
+            return remotePad;
+        }
         var center = mc.player.blockPosition();
         net.minecraft.core.BlockPos found = null;
         DroneType foundType = null;

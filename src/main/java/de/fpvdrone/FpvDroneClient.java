@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier;
 public final class FpvDroneClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register(Pairing::onUse);
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("fpvdrone", "main"));
         KeyMapping toggle = key("toggle", InputConstants.KEY_V, category);
@@ -28,8 +29,6 @@ public final class FpvDroneClient implements ClientModInitializer {
         KeyMapping ungate = key("ungate", InputConstants.KEY_U, category);
 
         KeyMapping menu = key("menu", InputConstants.KEY_O, category);
-
-        findHandClass();
 
         Flight flight = Flight.INSTANCE;
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -103,55 +102,6 @@ public final class FpvDroneClient implements ClientModInitializer {
         int px = cx + (int) Math.round(x * 16);
         int py = cy - (int) Math.round(y * 16);
         g.fill(px - 2, py - 2, px + 3, py + 3, 0xFFFFFFFF);
-    }
-
-    /** Diagnose: schreibt ins Log, wie die Klasse der Hand-Darstellung in dieser Minecraft-Version heißt. */
-    private static void findHandClass() {
-        Thread t = new Thread(() -> {
-            try {
-                var container = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft");
-                if (container.isEmpty()) {
-                    System.out.println("[fpvdrone] HAND: Minecraft-Container nicht gefunden");
-                    return;
-                }
-                for (java.nio.file.Path root : container.get().getRootPaths()) {
-                    try (var stream = java.nio.file.Files.walk(root)) {
-                        stream.filter(p -> p.getFileName() != null && interesting(p.getFileName().toString()))
-                                .forEach(p -> {
-                                    String name = root.relativize(p).toString().replace('/', '.').replace('\\', '.');
-                                    System.out.println("[fpvdrone] HAND: gefunden " + name);
-                                    if (name.endsWith(".class")) describe(name.substring(0, name.length() - 6));
-                                });
-                    }
-                }
-                System.out.println("[fpvdrone] HAND: Suche beendet");
-            } catch (Throwable e) {
-                System.out.println("[fpvdrone] HAND: Suche fehlgeschlagen: " + e);
-            }
-        }, "fpvdrone-scan");
-        t.setDaemon(true);
-        t.start();
-    }
-
-    private static boolean interesting(String file) {
-        if (!file.endsWith(".class") || file.contains("Layer") || file.contains("$")) return false;
-        return file.contains("Hand") || file.contains("Held") || file.contains("FirstPerson")
-                || file.contains("Viewmodel") || file.equals("GameRenderer.class");
-    }
-
-    private static void describe(String className) {
-        try {
-            Class<?> c = Class.forName(className, false, FpvDroneClient.class.getClassLoader());
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
-                String n = m.getName();
-                if (n.contains("Hand") || n.contains("Arm") || n.contains("Held") || n.contains("Item")
-                        || n.contains("FirstPerson")) {
-                    System.out.println("[fpvdrone] HAND: " + m.toGenericString());
-                }
-            }
-        } catch (Throwable e) {
-            System.out.println("[fpvdrone] HAND: Klasse nicht ladbar: " + className + " (" + e + ")");
-        }
     }
 
     private static KeyMapping key(String name, int code, KeyMapping.Category category) {

@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 public final class FpvDrone implements ModInitializer {
     public static final Item[] ITEMS = new Item[DroneType.values().length];
     public static final Block[] BLOCKS = new Block[DroneType.values().length];
+    public static Item REMOTE;
+    public static Item GOGGLES;
 
     @Override
     public void onInitialize() {
@@ -42,11 +44,13 @@ public final class FpvDrone implements ModInitializer {
         ResourceKey<Item> remoteKey = itemKey("remote");
         Item remote = new Item(new Item.Properties().setId(remoteKey).stacksTo(1));
         Registry.register(BuiltInRegistries.ITEM, remoteKey, remote);
+        REMOTE = remote;
 
         ResourceKey<Item> gogglesKey = itemKey("goggles");
         Item goggles = new Item(new Item.Properties().setId(gogglesKey).stacksTo(1)
                 .component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.HEAD).build()));
         Registry.register(BuiltInRegistries.ITEM, gogglesKey, goggles);
+        GOGGLES = goggles;
 
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(tab -> {
             for (Item item : ITEMS) tab.accept(item);

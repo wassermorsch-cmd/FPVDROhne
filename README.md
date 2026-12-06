@@ -1,4 +1,4 @@
-# FPV Drone (Fabric, Minecraft Java 26.3), Version 0.8.9
+# FPV Drone (Fabric, Minecraft Java 26.3), Version 0.8.11
 
 Stand: erster Entwurf. Die Flugphysik ist separat getestet, die Mod selbst wurde
 noch NICHT gegen Minecraft kompiliert oder im Spiel gestartet.
@@ -40,3 +40,13 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 - Drohnen: Kreativinventar "Werkzeuge" oder /give @s fpvdrone:racer (nur Einzelspieler).
 - Blickfeld über die Minecraft-Option "Sichtfeld" einstellen (z. B. 110).
 - Flugwerte stehen in DroneType.java.
+
+## Verbinden (ab 0.9.0)
+1. Drohne hinstellen (Block).
+2. Auf die Drohne zielen, Rechtsklick mit der **Fernbedienung** = verbunden.
+3. Auf dieselbe Drohne zielen, Rechtsklick mit den **Goggles** = verbunden.
+4. Goggles in der Hand, nicht auf die Drohne zielen, **Rechtsklick** = Flugmodus an/aus (max. 10 Blöcke Abstand). V funktioniert ebenfalls, aber nur wenn verbunden.
+
+## 0.9.1
+- Rechtsklick mit den Goggles (nicht auf die Drohne zielen) setzt sie auf UND startet den Flug.
+- Beenden mit V. Die Drohne steht dann als Block dort, wo sie gelandet ist, und bleibt verbunden.
