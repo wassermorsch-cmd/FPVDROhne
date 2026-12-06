@@ -116,7 +116,7 @@ public final class FpvDroneClient implements ClientModInitializer {
                 }
                 for (java.nio.file.Path root : container.get().getRootPaths()) {
                     try (var stream = java.nio.file.Files.walk(root)) {
-                        stream.filter(p -> p.getFileName() != null && p.getFileName().toString().contains("InHand"))
+                        stream.filter(p -> p.getFileName() != null && interesting(p.getFileName().toString()))
                                 .forEach(p -> {
                                     String name = root.relativize(p).toString().replace('/', '.').replace('\\', '.');
                                     System.out.println("[fpvdrone] HAND: gefunden " + name);
@@ -133,11 +133,21 @@ public final class FpvDroneClient implements ClientModInitializer {
         t.start();
     }
 
+    private static boolean interesting(String file) {
+        if (!file.endsWith(".class") || file.contains("Layer") || file.contains("$")) return false;
+        return file.contains("Hand") || file.contains("Held") || file.contains("FirstPerson")
+                || file.contains("Viewmodel") || file.equals("GameRenderer.class");
+    }
+
     private static void describe(String className) {
         try {
             Class<?> c = Class.forName(className, false, FpvDroneClient.class.getClassLoader());
             for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
-                if (m.getName().contains("Hand")) System.out.println("[fpvdrone] HAND: " + m.toGenericString());
+                String n = m.getName();
+                if (n.contains("Hand") || n.contains("Arm") || n.contains("Held") || n.contains("Item")
+                        || n.contains("FirstPerson")) {
+                    System.out.println("[fpvdrone] HAND: " + m.toGenericString());
+                }
             }
         } catch (Throwable e) {
             System.out.println("[fpvdrone] HAND: Klasse nicht ladbar: " + className + " (" + e + ")");
