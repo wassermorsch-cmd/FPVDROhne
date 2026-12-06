@@ -23,6 +23,7 @@ public final class FpvDrone implements ModInitializer {
     public static final Block[] BLOCKS = new Block[DroneType.values().length];
     public static Item REMOTE;
     public static Item GOGGLES;
+    public static Item POSE;
 
     @Override
     public void onInitialize() {
@@ -45,6 +46,10 @@ public final class FpvDrone implements ModInitializer {
         Item remote = new Item(new Item.Properties().setId(remoteKey).stacksTo(1));
         Registry.register(BuiltInRegistries.ITEM, remoteKey, remote);
         REMOTE = remote;
+
+        ResourceKey<Item> poseKey = itemKey("pose");
+        POSE = new Item(new Item.Properties().setId(poseKey).stacksTo(1));
+        Registry.register(BuiltInRegistries.ITEM, poseKey, POSE);
 
         ResourceKey<Item> gogglesKey = itemKey("goggles");
         Item goggles = new Item(new Item.Properties().setId(gogglesKey).stacksTo(1)

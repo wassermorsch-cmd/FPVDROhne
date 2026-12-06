@@ -169,7 +169,23 @@ public final class Flight {
             }
             var main = net.minecraft.world.InteractionHand.MAIN_HAND;
             var off = net.minecraft.world.InteractionHand.OFF_HAND;
-            if (p.getItemInHand(main).getItem() == FpvDrone.REMOTE || p.getItemInHand(off).getItem() == FpvDrone.REMOTE) return;
+            if (p.getItemInHand(main).getItem() != FpvDrone.REMOTE && p.getItemInHand(off).getItem() != FpvDrone.REMOTE) {
+                takeRemote(p);
+            }
+            // zweite Hand: eine Attrappe, solange man fliegt
+            if (p.getItemInHand(off).isEmpty() && p.getItemInHand(main).getItem() == FpvDrone.REMOTE) {
+                p.setItemInHand(off, new net.minecraft.world.item.ItemStack(FpvDrone.POSE));
+                offhandDummy = true;
+            }
+        });
+    }
+
+    private boolean offhandDummy;
+
+    private void takeRemote(net.minecraft.server.level.ServerPlayer p) {
+        var inv = p.getInventory();
+        var main = net.minecraft.world.InteractionHand.MAIN_HAND;
+        {
             for (int j = 0; j < inv.getContainerSize(); j++) {
                 var r = inv.getItem(j);
                 if (r.getItem() != FpvDrone.REMOTE) continue;
@@ -179,7 +195,7 @@ public final class Flight {
                 p.setItemInHand(main, remote);
                 break;
             }
-        });
+        }
     }
 
     /** Brille wieder absetzen: zurück ins Inventar. */
@@ -191,6 +207,11 @@ public final class Flight {
         server.execute(() -> {
             var p = server.getPlayerList().getPlayer(id);
             if (p == null) return;
+            if (offhandDummy) {
+                offhandDummy = false;
+                var off = net.minecraft.world.InteractionHand.OFF_HAND;
+                if (p.getItemInHand(off).getItem() == FpvDrone.POSE) p.setItemInHand(off, net.minecraft.world.item.ItemStack.EMPTY);
+            }
             var worn = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
             if (worn.getItem() != FpvDrone.GOGGLES) return;
             var copy = worn.copy();
