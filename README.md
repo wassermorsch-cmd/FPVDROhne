@@ -50,3 +50,11 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 ## 0.9.1
 - Rechtsklick mit den Goggles (nicht auf die Drohne zielen) setzt sie auf UND startet den Flug.
 - Beenden mit V. Die Drohne steht dann als Block dort, wo sie gelandet ist, und bleibt verbunden.
+
+## 0.9.2
+- Beim Flugstart verschwindet der Drohnen-Block, beim Landen steht er wieder da.
+- Beim Beenden wird die Brille automatisch abgesetzt (zurück ins Inventar).
+- Fernbedienung bleibt beim Fliegen sichtbar in der Hand, Modell gedreht.
+
+## 0.9.3
+- Flugstart (Rechtsklick Goggles oder V): Brille wird aufgesetzt und die Fernbedienung aus dem Inventar in die Hand genommen.

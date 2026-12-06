@@ -104,6 +104,8 @@ public final class Flight {
         } else {
             active = true;
             reset();
+            removePad();
+            equipForFlight();
         }
     }
 
@@ -129,13 +131,80 @@ public final class Flight {
         say(padType(pos).title + ": Goggles verbunden" + (paired() ? " - Fernbedienung auch, bereit!" : ". Jetzt die Fernbedienung verbinden."));
     }
 
+    /** Beim Start verschwindet der Block, denn die Drohne fliegt ja jetzt. */
+    private void removePad() {
+        var mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        if (server == null || remotePad == null) return;
+        final var pos = remotePad;
+        var dim = mc.level.dimension();
+        server.execute(() -> {
+            var lvl = server.getLevel(dim);
+            if (lvl != null) lvl.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        });
+    }
+
+    /** Beim Start: Brille auf den Kopf, Fernbedienung in die Hand. */
+    private void equipForFlight() {
+        var mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        var id = mc.player.getUUID();
+        server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(id);
+            if (p == null) return;
+            var inv = p.getInventory();
+            var head = net.minecraft.world.entity.EquipmentSlot.HEAD;
+            if (p.getItemBySlot(head).getItem() != FpvDrone.GOGGLES) {
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    var s = inv.getItem(i);
+                    if (s.getItem() != FpvDrone.GOGGLES) continue;
+                    var one = s.copyWithCount(1);
+                    s.shrink(1);
+                    var old = p.getItemBySlot(head).copy();
+                    p.setItemSlot(head, one);
+                    if (!old.isEmpty() && !inv.add(old)) p.drop(old, false);
+                    break;
+                }
+            }
+            var main = net.minecraft.world.InteractionHand.MAIN_HAND;
+            var off = net.minecraft.world.InteractionHand.OFF_HAND;
+            if (p.getItemInHand(main).getItem() == FpvDrone.REMOTE || p.getItemInHand(off).getItem() == FpvDrone.REMOTE) return;
+            for (int j = 0; j < inv.getContainerSize(); j++) {
+                var r = inv.getItem(j);
+                if (r.getItem() != FpvDrone.REMOTE) continue;
+                var remote = r.copy();
+                var inHand = p.getItemInHand(main).copy();
+                inv.setItem(j, inHand); // leer oder der bisherige Gegenstand wandert an den Platz der Fernbedienung
+                p.setItemInHand(main, remote);
+                break;
+            }
+        });
+    }
+
+    /** Brille wieder absetzen: zurück ins Inventar. */
+    private void takeOffGoggles() {
+        var mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        var id = mc.player.getUUID();
+        server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(id);
+            if (p == null) return;
+            var worn = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+            if (worn.getItem() != FpvDrone.GOGGLES) return;
+            var copy = worn.copy();
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
+            if (!p.getInventory().add(copy)) p.drop(copy, false);
+        });
+    }
+
     /** Beim Beenden: Die Drohne steht danach genau dort, wo sie gelandet ist. */
     private void land() {
         var mc = Minecraft.getInstance();
         var server = mc.getSingleplayerServer();
         if (server == null || mc.level == null || remotePad == null) return;
-        DroneType t = padType(remotePad);
-        if (t == null) return;
+        DroneType t = type;
         var from = remotePad;
         int x = (int) Math.floor(physics.pos.x);
         int z = (int) Math.floor(physics.pos.z);
@@ -147,18 +216,17 @@ public final class Flight {
             if (!mc.level.getBlockState(below).getCollisionShape(mc.level, below).isEmpty()) break;
             target = below;
         }
-        if (!mc.level.getBlockState(target).isAir() && !target.equals(from)) {
-            target = from; // kein Platz: bleibt wo sie war
-        }
+        for (int i = 0; i < 4 && !mc.level.getBlockState(target).isAir(); i++) target = target.above();
+        if (!mc.level.getBlockState(target).isAir()) target = from;
         final var to = target;
         final var block = FpvDrone.BLOCKS[t.ordinal()];
         var dim = mc.level.dimension();
         server.execute(() -> {
             var lvl = server.getLevel(dim);
-            if (lvl == null || to.equals(from)) return;
-            lvl.setBlock(from, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            if (lvl == null) return;
             lvl.setBlock(to, block.defaultBlockState(), 3);
         });
+        takeOffGoggles();
         remotePad = to;
         gogglesPad = to;
         say(t.title + ": gelandet. Fernbedienung und Goggles bleiben verbunden.");
@@ -172,7 +240,7 @@ public final class Flight {
     /** Fernbedienung und Goggles gehören zur selben, noch stehenden Drohne. */
     public boolean paired() {
         return remotePad != null && remotePad.equals(gogglesPad) && Minecraft.getInstance().level != null
-                && padType(remotePad) != null;
+                && (active || padType(remotePad) != null);
     }
 
     /** Nächste hingestellte Drohne im Umkreis von 6 Blöcken, sonst null. Setzt auch den Typ. */
@@ -246,6 +314,7 @@ public final class Flight {
         double dt = Math.min(0.05, (now - last) / 1e9);
         last = now;
         if (mc.player == null || mc.level != level || !mc.player.isAlive()) {
+            if (active && mc.player != null && mc.level == level) land();
             active = false;
             return;
         }

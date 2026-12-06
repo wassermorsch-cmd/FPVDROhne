@@ -37,7 +37,6 @@ final class Pairing {
             }
         }
         // Goggles: beim Flugstart normal aufsetzen (PASS), sonst nicht (SUCCESS)
-        if (goggles && world == mc.level && Flight.INSTANCE.active && !wasActive) return InteractionResult.PASS;
         return goggles ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
