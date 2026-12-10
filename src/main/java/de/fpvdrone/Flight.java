@@ -322,6 +322,7 @@ public final class Flight {
         armed = false;
         lastArmSwitch = true; // Schalter muss erst aus, dann wieder an
         crashed = false;
+        noSignal = false;
         battery = 1;
         flightSeconds = 0;
         course.restart();
@@ -380,6 +381,47 @@ public final class Flight {
             armed = false;
         }
         physics.impact = 0;
+        if (!noSignal && world.getFluidState(net.minecraft.core.BlockPos.containing(physics.pos.x, physics.pos.y, physics.pos.z))
+                .is(net.minecraft.tags.FluidTags.WATER)) {
+            // Wasser: Drohne ist kaputt, Signal bleibt weg bis zum Zurücksetzen (J)
+            noSignal = true;
+            crashed = true;
+            armed = false;
+            course.restart();
+            say("Drohne abgesoffen. J setzt zurück.");
+        }
+        hitMobs(dt);
+    }
+
+    /** Unter Wasser: Bild weg, nur Rauschen. */
+    public boolean noSignal;
+    private double hitCooldown;
+
+    /** Mit Tempo in ein Lebewesen fliegen tut weh. */
+    private void hitMobs(double dt) {
+        hitCooldown -= dt;
+        double speed = physics.vel.length();
+        var mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        if (hitCooldown > 0 || speed < 3 || server == null || mc.player == null) return;
+        double r = type.radius + 0.3;
+        var box = new AABB(physics.pos.x - r, physics.pos.y - r, physics.pos.z - r,
+                physics.pos.x + r, physics.pos.y + r, physics.pos.z + r);
+        var me = mc.player;
+        if (mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box, e -> e != me).isEmpty()) return;
+        hitCooldown = 0.5;
+        final float damage = (float) Math.min(20, (speed - 2) * 0.8);
+        var dim = mc.level.dimension();
+        var id = me.getUUID();
+        server.execute(() -> {
+            var lvl = server.getLevel(dim);
+            var p = server.getPlayerList().getPlayer(id);
+            if (lvl == null || p == null) return;
+            for (var e : lvl.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box, x -> x != p)) {
+                e.hurtServer(lvl, lvl.damageSources().playerAttack(p), damage);
+            }
+        });
+        say(String.format("Treffer! %.0f Schaden", damage));
     }
 
     public double voltage(double throttle) {

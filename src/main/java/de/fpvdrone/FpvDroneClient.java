@@ -109,6 +109,20 @@ public final class FpvDroneClient implements ClientModInitializer {
                 new KeyMapping("key.fpvdrone." + name, InputConstants.Type.KEYBOARD, code, category));
     }
 
+    /** Rauschen wie beim alten Fernseher ohne Antenne. */
+    private static void drawStatic(GuiGraphicsExtractor g, int w, int h) {
+        var rnd = java.util.concurrent.ThreadLocalRandom.current();
+        for (int y = 0; y < h; y += 4) {
+            int x = 0;
+            while (x < w) {
+                int len = 3 + rnd.nextInt(18);
+                int gray = 30 + rnd.nextInt(200);
+                g.fill(x, y, Math.min(w, x + len), y + 4, 0xFF000000 | gray << 16 | gray << 8 | gray);
+                x += len;
+            }
+        }
+    }
+
     private static void drawOsd(GuiGraphicsExtractor g, DeltaTracker delta) {
         Flight f = Flight.INSTANCE;
         var font = Minecraft.getInstance().font;
@@ -132,6 +146,14 @@ public final class FpvDroneClient implements ClientModInitializer {
             return;
         }
         if (!f.active) return;
+        if (f.noSignal) {
+            drawStatic(g, w, h);
+            String text = "KEIN SIGNAL";
+            int tw = font.width(text);
+            g.fill(w / 2 - tw / 2 - 6, h / 2 - 8, w / 2 + tw / 2 + 6, h / 2 + 8, 0xFF000000);
+            g.text(font, text, w / 2 - tw / 2, h / 2 - 4, white, false);
+            return;
+        }
 
         double[] s = f.radio.sticks();
         g.fill(w / 2 - 4, h / 2, w / 2 + 5, h / 2 + 1, white);
