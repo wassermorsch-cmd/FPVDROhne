@@ -268,7 +268,8 @@ public final class Flight {
     private net.minecraft.core.BlockPos findPad() {
         var mc = Minecraft.getInstance();
         if (paired()) {
-            type = padType(remotePad);
+            DroneType t = padType(remotePad); // null, solange die Drohne fliegt (Block ist dann weg)
+            if (t != null) type = t;
             return remotePad;
         }
         var center = mc.player.blockPosition();
