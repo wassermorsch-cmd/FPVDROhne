@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier;
 public final class FpvDroneClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register(Pairing::onUse);
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("fpvdrone", "main"));
         KeyMapping toggle = key("toggle", InputConstants.KEY_V, category);
@@ -38,6 +39,10 @@ public final class FpvDroneClient implements ClientModInitializer {
                 return;
             }
             flight.radio.poll();
+            // Im Flug kein Inventar
+            if (flight.active && client.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+                client.setScreen(null);
+            }
             while (toggle.consumeClick()) flight.toggle();
             while (calibrate.consumeClick()) {
                 flight.active = false;
@@ -68,8 +73,9 @@ public final class FpvDroneClient implements ClientModInitializer {
                         original -> (g, d) -> {
                             if (!Flight.INSTANCE.active) original.extractRenderState(g, d);
                         });
+                System.out.println("[fpvdrone] HUD-Teil wird im Flug ausgeblendet: " + name);
             } catch (RuntimeException e) {
-                System.err.println("[fpvdrone] HUD-Teil nicht ausgeblendet: " + name);
+                System.err.println("[fpvdrone] HUD-Teil NICHT ausgeblendet: " + name + " (" + e + ")");
             }
         }
 
@@ -107,6 +113,20 @@ public final class FpvDroneClient implements ClientModInitializer {
                 new KeyMapping("key.fpvdrone." + name, InputConstants.Type.KEYBOARD, code, category));
     }
 
+    /** Rauschen wie beim alten Fernseher ohne Antenne. */
+    private static void drawStatic(GuiGraphicsExtractor g, int w, int h) {
+        var rnd = java.util.concurrent.ThreadLocalRandom.current();
+        for (int y = 0; y < h; y += 4) {
+            int x = 0;
+            while (x < w) {
+                int len = 3 + rnd.nextInt(18);
+                int gray = 30 + rnd.nextInt(200);
+                g.fill(x, y, Math.min(w, x + len), y + 4, 0xFF000000 | gray << 16 | gray << 8 | gray);
+                x += len;
+            }
+        }
+    }
+
     private static void drawOsd(GuiGraphicsExtractor g, DeltaTracker delta) {
         Flight f = Flight.INSTANCE;
         var font = Minecraft.getInstance().font;
@@ -130,6 +150,14 @@ public final class FpvDroneClient implements ClientModInitializer {
             return;
         }
         if (!f.active) return;
+        if (f.signalLost()) {
+            drawStatic(g, w, h);
+            String text = "KEIN SIGNAL";
+            int tw = font.width(text);
+            g.fill(w / 2 - tw / 2 - 6, h / 2 - 8, w / 2 + tw / 2 + 6, h / 2 + 8, 0xFF000000);
+            g.text(font, text, w / 2 - tw / 2, h / 2 - 4, white, false);
+            return;
+        }
 
         double[] s = f.radio.sticks();
         g.fill(w / 2 - 4, h / 2, w / 2 + 5, h / 2 + 1, white);
@@ -146,6 +174,13 @@ public final class FpvDroneClient implements ClientModInitializer {
                     : "DISARMED: Throttle unten, Schalter aus und wieder an";
             g.text(font, hint, w / 2 - font.width(hint) / 2, h / 2 + 14, yellow, true);
         }
+
+        // Warnung bei fast leerem Akku (blinkt)
+        if (f.armed() && f.battery > 0 && f.battery < 0.15 && (System.currentTimeMillis() / 400) % 2 == 0) {
+            String warn = "AKKU NIEDRIG";
+            g.text(font, warn, w / 2 - font.width(warn) / 2, h / 2 - 30, 0xFFFF5555, true);
+        }
+        g.text(font, f.armed() ? "ARMED" : "DISARMED", 8, h - 48, f.armed() ? 0xFF55FF55 : 0xFFFFAA00, true);
 
         int seconds = (int) f.flightSeconds;
         double volts = f.voltage(f.armed() ? s[0] : 0);

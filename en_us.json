@@ -16,5 +16,6 @@
   "block.fpvdrone.toothpick": "3-Zoll Toothpick",
   "block.fpvdrone.long_range": "7-Zoll Long Range",
   "item.fpvdrone.remote": "FPV-Fernbedienung",
-  "item.fpvdrone.goggles": "FPV-Goggles"
+  "item.fpvdrone.goggles": "FPV-Goggles",
+  "item.fpvdrone.pose": "Haltepose"
 }

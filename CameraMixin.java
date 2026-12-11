@@ -28,14 +28,14 @@ public abstract class CameraMixin {
         flight.update();
         if (!flight.active) return;
 
-        Quaternionf q = flight.cameraRotation();
+        Quaternionf q = flight.freezing() ? flight.frozenRot : flight.cameraRotation();
         Vector3f forward = q.transform(new Vector3f(0, 0, -1));
         float yaw = (float) Math.toDegrees(Math.atan2(-forward.x, forward.z));
         float pitch = (float) Math.toDegrees(-Math.asin(Math.max(-1, Math.min(1, forward.y))));
         setRotation(yaw, pitch); // markiert die Matrizen als veraltet
         rotation.set(q);         // danach inklusive Roll überschreiben
 
-        var p = flight.physics.pos;
+        var p = flight.freezing() ? flight.frozenPos : flight.physics.pos;
         setPosition(new Vec3(p.x, p.y, p.z));
         detached = true; // eigene Figur sichtbar, keine Hand im Bild
     }

@@ -6,11 +6,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Blendet im FPV-Flug die Hand mit dem Gegenstand aus. Greift der Name nicht, passiert nichts (require = 0). */
-@Mixin(targets = "net.minecraft.client.renderer.ItemInHandRenderer")
+/** Blendet im FPV-Flug Hand und Gegenstand der Ich-Perspektive aus (Name aus dem Minecraft-26.3-Log bestätigt). */
+@Mixin(targets = "net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer")
 public abstract class HandMixin {
-    @Inject(method = "renderHandsWithItems", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "submitHandsWithItems", at = @At("HEAD"), cancellable = true)
     private void fpvdrone$hideHand(CallbackInfo ci) {
-        if (Flight.INSTANCE.active) ci.cancel();
+        if (!Flight.INSTANCE.active) return;
+        ci.cancel();
     }
 }

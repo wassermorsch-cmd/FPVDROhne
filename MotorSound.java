@@ -37,6 +37,14 @@ public final class MotorSound {
         }
     }
 
+    private volatile double targetWind;
+    private double wind;
+
+    /** Fahrtwind: je schneller, desto mehr Rauschen (m/s). */
+    public void speed(double metersPerSecond) {
+        targetWind = Math.min(1, metersPerSecond / 25.0);
+    }
+
     /** Diagnosezeile für die Anzeige im Spiel. */
     public String status() {
         return "Sound: " + state + ", Pegel " + Math.round(targetVolume * 100);
@@ -46,6 +54,7 @@ public final class MotorSound {
         for (int i = 0; i < out.length / 2; i++) {
             hz += (targetHz - hz) * 0.0008;
             volume += (targetVolume - volume) * 0.002;
+            wind += (targetWind - wind) * 0.0005;
             double sum = 0;
             for (int m = 0; m < 4; m++) {
                 phase[m] = (phase[m] + hz * DETUNE[m] / RATE) % 1.0;
@@ -53,7 +62,7 @@ public final class MotorSound {
                 sum += Math.sin(a) + 0.5 * Math.sin(2 * a) + 0.35 * Math.sin(3 * a) + 0.15 * Math.sin(5 * a);
             }
             noise += (random.nextDouble() * 2 - 1 - noise) * 0.25;
-            double v = Math.max(-1, Math.min(1, (sum / 6 + noise * 0.5) * volume));
+            double v = Math.max(-1, Math.min(1, (sum / 6 + noise * (0.5 + 0.8 * wind)) * volume * (1 + 0.3 * wind)));
             short s = (short) (v * 32767);
             out[2 * i] = (byte) s;
             out[2 * i + 1] = (byte) (s >> 8);
