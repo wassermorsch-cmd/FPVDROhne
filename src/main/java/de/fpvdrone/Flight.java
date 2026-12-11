@@ -367,6 +367,8 @@ public final class Flight {
         DronePhysics.Collision collision = (x, y, z, r) ->
                 !world.noCollision(new AABB(x - r, y - r, z - r, x + r, y + r, z + r));
 
+        Quaternionf prevRot = cameraRotation();
+        var prevPos = new org.joml.Vector3d(physics.pos);
         int steps = Math.max(1, (int) Math.ceil(dt / 0.004));
         for (int i = 0; i < steps; i++) {
             double x = physics.pos.x, y = physics.pos.y, z = physics.pos.z;
@@ -385,6 +387,9 @@ public final class Flight {
                 .is(net.minecraft.tags.FluidTags.WATER)) {
             // Wasser: Drohne ist kaputt, Signal bleibt weg bis zum Zurücksetzen (J)
             noSignal = true;
+            frozenRot = prevRot; // kurzes Standbild, dann Rauschen
+            frozenPos = prevPos;
+            freezeUntil = System.nanoTime() + 600_000_000L;
             crashed = true;
             armed = false;
             course.restart();
@@ -395,6 +400,15 @@ public final class Flight {
 
     /** Unter Wasser: Bild weg, nur Rauschen. */
     public boolean noSignal;
+    public Quaternionf frozenRot = new Quaternionf();
+    public org.joml.Vector3d frozenPos = new org.joml.Vector3d();
+    private long freezeUntil;
+
+    /** Kurz nach dem Wasserkontakt steht das Bild still. */
+    public boolean freezing() { return noSignal && System.nanoTime() < freezeUntil; }
+
+    /** Erst nach dem Standbild kommt das Rauschen. */
+    public boolean signalLost() { return noSignal && System.nanoTime() >= freezeUntil; }
     private double hitCooldown;
 
     /** Mit Tempo in ein Lebewesen fliegen tut weh. */
@@ -403,13 +417,23 @@ public final class Flight {
         double speed = physics.vel.length();
         var mc = Minecraft.getInstance();
         var server = mc.getSingleplayerServer();
-        if (hitCooldown > 0 || speed < 3 || server == null || mc.player == null) return;
+        if (hitCooldown > 0 || speed < 1 || server == null || mc.player == null) return;
         double r = type.radius + 0.3;
         var box = new AABB(physics.pos.x - r, physics.pos.y - r, physics.pos.z - r,
                 physics.pos.x + r, physics.pos.y + r, physics.pos.z + r);
         var me = mc.player;
-        if (mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box, e -> e != me).isEmpty()) return;
+        var hits = mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box, e -> e != me);
+        if (hits.isEmpty()) return;
         hitCooldown = 0.5;
+        // leicht vom Mob wegstoßen
+        var mob = hits.get(0);
+        double dx = physics.pos.x - mob.getX();
+        double dy = physics.pos.y - (mob.getY() + mob.getBbHeight() / 2);
+        double dz = physics.pos.z - mob.getZ();
+        double len = Math.max(0.01, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        double push = Math.min(4, 1.5 + speed * 0.25);
+        physics.vel.mul(0.25).add(dx / len * push, dy / len * push * 0.5, dz / len * push);
+        if (speed < 3) return; // langsam: nur Stoß, kein Schaden
         final float damage = (float) Math.min(20, (speed - 2) * 0.8);
         var dim = mc.level.dimension();
         var id = me.getUUID();

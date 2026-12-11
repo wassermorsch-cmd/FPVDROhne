@@ -146,7 +146,7 @@ public final class FpvDroneClient implements ClientModInitializer {
             return;
         }
         if (!f.active) return;
-        if (f.noSignal) {
+        if (f.signalLost()) {
             drawStatic(g, w, h);
             String text = "KEIN SIGNAL";
             int tw = font.width(text);
