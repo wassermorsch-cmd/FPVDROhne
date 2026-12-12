@@ -39,10 +39,6 @@ public final class FpvDroneClient implements ClientModInitializer {
                 return;
             }
             flight.radio.poll();
-            // Im Flug kein Inventar
-            if (flight.active && client.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
-                client.setScreen(null);
-            }
             while (toggle.consumeClick()) flight.toggle();
             while (calibrate.consumeClick()) {
                 flight.active = false;
