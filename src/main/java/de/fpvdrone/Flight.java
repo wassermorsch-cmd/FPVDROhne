@@ -458,6 +458,7 @@ public final class Flight {
         boolean running = active && armed && !muted && mc.player != null && !mc.isPaused()
                 && radio.connected();
         sound.set(type, running ? radio.sticks()[0] : 0, running, settings.volume / 100.0);
+        sound.speed(running ? physics.vel.length() : 0);
     }
 
     public String soundStatus() {

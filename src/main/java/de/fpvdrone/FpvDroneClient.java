@@ -39,6 +39,10 @@ public final class FpvDroneClient implements ClientModInitializer {
                 return;
             }
             flight.radio.poll();
+            // Im Flug kein Inventar
+            if (flight.active && client.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+                client.setScreen(null);
+            }
             while (toggle.consumeClick()) flight.toggle();
             while (calibrate.consumeClick()) {
                 flight.active = false;
@@ -170,6 +174,13 @@ public final class FpvDroneClient implements ClientModInitializer {
                     : "DISARMED: Throttle unten, Schalter aus und wieder an";
             g.text(font, hint, w / 2 - font.width(hint) / 2, h / 2 + 14, yellow, true);
         }
+
+        // Warnung bei fast leerem Akku (blinkt)
+        if (f.armed() && f.battery > 0 && f.battery < 0.15 && (System.currentTimeMillis() / 400) % 2 == 0) {
+            String warn = "AKKU NIEDRIG";
+            g.text(font, warn, w / 2 - font.width(warn) / 2, h / 2 - 30, 0xFFFF5555, true);
+        }
+        g.text(font, f.armed() ? "ARMED" : "DISARMED", 8, h - 48, f.armed() ? 0xFF55FF55 : 0xFFFFAA00, true);
 
         int seconds = (int) f.flightSeconds;
         double volts = f.voltage(f.armed() ? s[0] : 0);
