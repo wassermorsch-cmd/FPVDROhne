@@ -22,6 +22,7 @@ final class Pairing {
         boolean remote = item == FpvDrone.REMOTE;
         if (!goggles && !remote) return InteractionResult.PASS;
 
+        System.out.println("[fpvdrone] Rechtsklick mit " + (goggles ? "Goggles" : "Fernbedienung") + " (clientseitig=" + (world == Minecraft.getInstance().level) + ")");
         Minecraft mc = Minecraft.getInstance();
         boolean wasActive = Flight.INSTANCE.active;
         if (world == mc.level) { // nur auf der Client-Seite handeln, der Server soll nur nichts anziehen lassen

@@ -69,3 +69,6 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 ## 0.9.58 – Chunk-Lader: Diagnose
 - Der Server-Spieler wird jetzt jeden Tick direkt zur Drohne gesetzt (nicht nur über Client-Pakete).
 - Die Mod schreibt `[fpvdrone] ...`-Zeilen ins `latest.log` (Flugstart, alle 2 s Position und ob der Chunk geladen ist).
+
+## 0.9.59 – Mehr Diagnose
+- Jeder Rechtsklick mit Goggles/Fernbedienung, jeder Startversuch und jede Bildschirm-Meldung steht jetzt als `[fpvdrone]`-Zeile im `latest.log`.
