@@ -65,3 +65,7 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 - Beim Beenden (V) kommst du zum Startort zurück; die Mod wartet, bis der Boden dort geladen ist.
 - Taste C schaltet den Chunk-Lader an/aus (gilt ab dem nächsten Flug). Ohne ihn gilt das alte Verhalten.
 - Unbedingt zuerst in einer Kopie der Welt testen.
+
+## 0.9.58 – Chunk-Lader: Diagnose
+- Der Server-Spieler wird jetzt jeden Tick direkt zur Drohne gesetzt (nicht nur über Client-Pakete).
+- Die Mod schreibt `[fpvdrone] ...`-Zeilen ins `latest.log` (Flugstart, alle 2 s Position und ob der Chunk geladen ist).

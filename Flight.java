@@ -152,6 +152,7 @@ public final class Flight {
     private double ox, oy, oz;
     private float oyaw, opitch;
     private int returnTicks;
+    private int flightTicks;
     private net.minecraft.world.entity.player.Player ghost;
     private net.minecraft.world.item.ItemStack savedMain = net.minecraft.world.item.ItemStack.EMPTY;
     private net.minecraft.world.item.ItemStack savedHead = net.minecraft.world.item.ItemStack.EMPTY;
@@ -209,6 +210,8 @@ public final class Flight {
         var mc = Minecraft.getInstance();
         var p = mc.player;
         var server = mc.getSingleplayerServer();
+        System.out.println("[fpvdrone] Flugstart: chunkMode=" + chunkMode + " player=" + (p != null)
+                + " server=" + (server != null) + " level=" + (mc.level != null));
         if (!chunkMode || p == null || server == null || mc.level == null) return false;
         ox = p.getX(); oy = p.getY(); oz = p.getZ();
         oyaw = p.getYRot(); opitch = p.getXRot();
@@ -227,6 +230,9 @@ public final class Flight {
         });
         flyingPlayer = true;
         returnTicks = 0;
+        flightTicks = 0;
+        System.out.println("[fpvdrone] Chunk-Lader v2 gestartet, Geist=" + (ghost != null)
+                + " Start=" + (int) ox + "," + (int) oy + "," + (int) oz);
         return true;
     }
 
@@ -248,9 +254,19 @@ public final class Flight {
         p.setDeltaMovement(0, 0, 0);
         p.setOnGround(true);
         var id = p.getUUID();
+        final double fx = x, fy = y, fz = z;
+        final boolean log = (++flightTicks % 40) == 1;
         server.execute(() -> {
             var sp = server.getPlayerList().getPlayer(id);
-            if (sp != null && sp.isAlive() && sp.getHealth() < sp.getMaxHealth()) sp.setHealth(sp.getMaxHealth());
+            if (sp == null) { if (log) System.out.println("[fpvdrone] Server-Spieler nicht gefunden"); return; }
+            // Server-Spieler direkt zur Drohne setzen, damit der Server dort Chunks laedt
+            noPhysics(sp, true);
+            sp.setPos(fx, fy, fz);
+            sp.setDeltaMovement(0, 0, 0);
+            if (sp.isAlive() && sp.getHealth() < sp.getMaxHealth()) sp.setHealth(sp.getMaxHealth());
+            if (log) System.out.println("[fpvdrone] Tick " + flightTicks + ": Ziel " + (int) fx + "," + (int) fy + "," + (int) fz
+                    + " Server-Spieler " + (int) sp.getX() + "," + (int) sp.getY() + "," + (int) sp.getZ()
+                    + " Chunk geladen=" + sp.level().hasChunkAt(net.minecraft.core.BlockPos.containing(fx, fy, fz)));
         });
         if (!active) {
             // erst loslassen, wenn der Boden am Startort wieder geladen ist
@@ -261,6 +277,7 @@ public final class Flight {
 
     private void endPlayerFlight(Minecraft mc, net.minecraft.world.entity.player.Player p, net.minecraft.server.MinecraftServer server) {
         flyingPlayer = false;
+        System.out.println("[fpvdrone] Chunk-Lader beendet nach " + returnTicks + " Rueckkehr-Ticks");
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, savedMain);
         p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, savedHead);
         p.setInvisible(false);
