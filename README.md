@@ -59,5 +59,9 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 ## 0.9.3
 - Flugstart (Rechtsklick Goggles oder V): Brille wird aufgesetzt und die Fernbedienung aus dem Inventar in die Hand genommen.
 
-## 0.9.54 – Chunk-Lader
-Solange du fliegst, folgt der Server-Spieler der Drohne. Dadurch laden sich Chunks um die Drohne und werden an den Client geschickt (Einzelspieler). Beim Beenden mit V kommst du wieder zu deinem Ausgangsort zurück.
+## 0.9.57 – Chunk-Lader (neu, anderer Ansatz)
+- Beim Flug fliegt der echte Spieler (unsichtbar) mit der Drohne mit. Der Server lädt und sendet die Chunks um die Drohne.
+- Am Startort bleibt eine Pilot-Kopie mit Goggles und Fernbedienung stehen.
+- Beim Beenden (V) kommst du zum Startort zurück; die Mod wartet, bis der Boden dort geladen ist.
+- Taste C schaltet den Chunk-Lader an/aus (gilt ab dem nächsten Flug). Ohne ihn gilt das alte Verhalten.
+- Unbedingt zuerst in einer Kopie der Welt testen.

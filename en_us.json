@@ -17,5 +17,6 @@
   "block.fpvdrone.long_range": "7-Zoll Long Range",
   "item.fpvdrone.remote": "FPV-Fernbedienung",
   "item.fpvdrone.goggles": "FPV-Goggles",
-  "item.fpvdrone.pose": "Haltepose"
+  "item.fpvdrone.pose": "Haltepose",
+  "key.fpvdrone.chunk": "Toggle chunk loader"
 }
