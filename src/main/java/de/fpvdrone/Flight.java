@@ -89,6 +89,7 @@ public final class Flight {
         if (active) {
             active = false;
             land();
+            stopChunkLoader();
         } else if (!paired()) {
             say(remotePad == null && gogglesPad == null
                     ? "Erst verbinden: auf die hingestellte Drohne zielen, Rechtsklick mit Fernbedienung und mit Goggles."
@@ -106,6 +107,7 @@ public final class Flight {
             reset();
             removePad();
             equipForFlight();
+            startChunkLoader();
         }
     }
 
@@ -141,6 +143,58 @@ public final class Flight {
         server.execute(() -> {
             var lvl = server.getLevel(dim);
             if (lvl != null) lvl.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        });
+    }
+
+    // ---- Chunk-Lader: Der Server-Spieler folgt der Drohne, so laden und senden sich die Chunks um sie herum ----
+    /** Wird true, solange der Server-Spieler bei der Drohne ist (dann sendet der Client keine eigene Position). */
+    public boolean chunkLoading;
+    private double originX, originY, originZ;
+    private boolean wasInvulnerable;
+
+    private void startChunkLoader() {
+        var mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        originX = mc.player.getX(); originY = mc.player.getY(); originZ = mc.player.getZ();
+        var id = mc.player.getUUID();
+        chunkLoading = true;
+        server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(id);
+            if (p == null) return;
+            wasInvulnerable = p.isInvulnerable();
+            p.setInvulnerable(true); // Erstickungs- und Ertrinkungsschaden der Position bei der Drohne verhindern
+        });
+    }
+
+    /** Jeden Tick: den Server-Spieler zur Drohne setzen. */
+    public void chunkLoaderTick() {
+        if (!chunkLoading || !active) return;
+        var mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        var id = mc.player.getUUID();
+        final double x = physics.pos.x, y = physics.pos.y - 1.0, z = physics.pos.z;
+        server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(id);
+            if (p != null) p.setPos(x, y, z);
+        });
+    }
+
+    private void stopChunkLoader() {
+        if (!chunkLoading) return;
+        chunkLoading = false;
+        var mc = Minecraft.getInstance();
+        var server = mc.getSingleplayerServer();
+        if (server == null || mc.player == null) return;
+        var id = mc.player.getUUID();
+        final double x = originX, y = originY, z = originZ;
+        final boolean inv = wasInvulnerable;
+        server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(id);
+            if (p == null) return;
+            p.setPos(x, y, z); // zurück zum Piloten
+            p.setInvulnerable(inv);
         });
     }
 
@@ -337,7 +391,7 @@ public final class Flight {
         double dt = Math.min(0.05, (now - last) / 1e9);
         last = now;
         if (mc.player == null || mc.level != level || !mc.player.isAlive()) {
-            if (active && mc.player != null && mc.level == level) land();
+            if (active && mc.player != null && mc.level == level) { land(); stopChunkLoader(); }
             active = false;
             return;
         }

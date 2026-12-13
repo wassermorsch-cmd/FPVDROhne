@@ -58,3 +58,6 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 
 ## 0.9.3
 - Flugstart (Rechtsklick Goggles oder V): Brille wird aufgesetzt und die Fernbedienung aus dem Inventar in die Hand genommen.
+
+## 0.9.54 – Chunk-Lader
+Solange du fliegst, folgt der Server-Spieler der Drohne. Dadurch laden sich Chunks um die Drohne und werden an den Client geschickt (Einzelspieler). Beim Beenden mit V kommst du wieder zu deinem Ausgangsort zurück.

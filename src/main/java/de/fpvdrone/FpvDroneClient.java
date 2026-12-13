@@ -58,6 +58,7 @@ public final class FpvDroneClient implements ClientModInitializer {
             while (menu.consumeClick()) flight.toggleMenu();
             flight.menuTick();
             flight.followHeldItem();
+            flight.chunkLoaderTick();
             flight.updateSound();
         });
 
