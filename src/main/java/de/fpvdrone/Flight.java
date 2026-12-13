@@ -150,7 +150,6 @@ public final class Flight {
     /** Wird true, solange der Server-Spieler bei der Drohne ist (dann sendet der Client keine eigene Position). */
     public boolean chunkLoading;
     private double originX, originY, originZ;
-    private boolean wasInvulnerable;
 
     private void startChunkLoader() {
         var mc = Minecraft.getInstance();
@@ -159,12 +158,6 @@ public final class Flight {
         originX = mc.player.getX(); originY = mc.player.getY(); originZ = mc.player.getZ();
         var id = mc.player.getUUID();
         chunkLoading = true;
-        server.execute(() -> {
-            var p = server.getPlayerList().getPlayer(id);
-            if (p == null) return;
-            wasInvulnerable = p.isInvulnerable();
-            p.setInvulnerable(true); // Erstickungs- und Ertrinkungsschaden der Position bei der Drohne verhindern
-        });
     }
 
     /** Jeden Tick: den Server-Spieler zur Drohne setzen. */
@@ -177,7 +170,10 @@ public final class Flight {
         final double x = physics.pos.x, y = physics.pos.y - 1.0, z = physics.pos.z;
         server.execute(() -> {
             var p = server.getPlayerList().getPlayer(id);
-            if (p != null) p.setPos(x, y, z);
+            if (p == null) return;
+            p.setPos(x, y, z);
+            // Erstickungs- und Ertrinkungsschaden an der Drohnenposition ausgleichen
+            if (p.getHealth() < p.getMaxHealth() && p.isAlive()) p.setHealth(p.getMaxHealth());
         });
     }
 
@@ -189,12 +185,10 @@ public final class Flight {
         if (server == null || mc.player == null) return;
         var id = mc.player.getUUID();
         final double x = originX, y = originY, z = originZ;
-        final boolean inv = wasInvulnerable;
         server.execute(() -> {
             var p = server.getPlayerList().getPlayer(id);
             if (p == null) return;
             p.setPos(x, y, z); // zurück zum Piloten
-            p.setInvulnerable(inv);
         });
     }
 
