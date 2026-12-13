@@ -72,3 +72,7 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 
 ## 0.9.59 – Mehr Diagnose
 - Jeder Rechtsklick mit Goggles/Fernbedienung, jeder Startversuch und jede Bildschirm-Meldung steht jetzt als `[fpvdrone]`-Zeile im `latest.log`.
+
+## 0.9.60 – Startplatz
+- Neuer Block **Startplatz** (Kreativ-Reiter „Werkzeuge“): flache dunkle Platte mit gelbem Rand und weißem H, leuchtet leicht (Licht 5).
+- Stelle ihn hin und setze die Drohne darauf. Er bricht ab, wenn der Boden darunter fehlt.

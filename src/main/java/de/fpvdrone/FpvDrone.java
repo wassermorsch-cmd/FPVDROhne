@@ -15,6 +15,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /** Meldet Drohnen (zum Hinstellen), Fernbedienung und Goggles an. */
@@ -24,6 +25,8 @@ public final class FpvDrone implements ModInitializer {
     public static Item REMOTE;
     public static Item GOGGLES;
     public static Item POSE;
+    public static Block STARTPLATZ;
+    public static Item STARTPLATZ_ITEM;
 
     @Override
     public void onInitialize() {
@@ -42,6 +45,14 @@ public final class FpvDrone implements ModInitializer {
             ITEMS[type.ordinal()] = item;
         }
 
+        // Startplatz: flache Platte mit H, leicht leuchtend
+        ResourceKey<Block> padKey = ResourceKey.create(Registries.BLOCK, id("startplatz"));
+        STARTPLATZ = Registry.register(BuiltInRegistries.BLOCK, padKey,
+                new CarpetBlock(BlockBehaviour.Properties.of().setId(padKey).strength(0.5f).lightLevel(st -> 5)));
+        ResourceKey<Item> padItemKey = itemKey("startplatz");
+        STARTPLATZ_ITEM = Registry.register(BuiltInRegistries.ITEM, padItemKey,
+                new BlockItem(STARTPLATZ, new Item.Properties().setId(padItemKey).useBlockDescriptionPrefix()));
+
         ResourceKey<Item> remoteKey = itemKey("remote");
         Item remote = new Item(new Item.Properties().setId(remoteKey).stacksTo(1));
         Registry.register(BuiltInRegistries.ITEM, remoteKey, remote);
@@ -59,6 +70,7 @@ public final class FpvDrone implements ModInitializer {
 
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(tab -> {
             for (Item item : ITEMS) tab.accept(item);
+            tab.accept(STARTPLATZ_ITEM);
             tab.accept(remote);
             tab.accept(goggles);
         });
