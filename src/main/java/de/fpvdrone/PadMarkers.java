@@ -12,6 +12,7 @@ final class PadMarkers {
 
     static final Set<BlockPos> PADS = new HashSet<>();
     private static int ticks;
+    private static int lastCount = -1;
 
     static void tick(Flight f) {
         Minecraft mc = Minecraft.getInstance();
@@ -21,6 +22,7 @@ final class PadMarkers {
         PADS.removeIf(p -> lvl.hasChunkAt(p) && !lvl.getBlockState(p).is(FpvDrone.STARTPLATZ));
         if (f.active) scan(lvl, f.physics.pos.x, f.physics.pos.y, f.physics.pos.z, 12, 6);
         else scan(lvl, mc.player.getX(), mc.player.getY(), mc.player.getZ(), 16, 6);
+        report();
     }
 
     private static void scan(Level lvl, double cx, double cy, double cz, int r, int ry) {
@@ -32,5 +34,12 @@ final class PadMarkers {
                     m.set(x, y, z);
                     if (lvl.hasChunkAt(m) && lvl.getBlockState(m).is(FpvDrone.STARTPLATZ)) PADS.add(m.immutable());
                 }
+    }
+
+    static void report() {
+        if (PADS.size() != lastCount) {
+            lastCount = PADS.size();
+            System.out.println("[fpvdrone] Startplaetze bekannt: " + lastCount);
+        }
     }
 }

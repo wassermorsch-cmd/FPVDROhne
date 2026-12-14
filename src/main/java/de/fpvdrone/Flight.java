@@ -200,6 +200,7 @@ public final class Flight {
                 g.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(FpvDrone.REMOTE));
                 g.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(FpvDrone.POSE));
                 call(g, "setId", -48151);
+                call(g, "setUUID", java.util.UUID.randomUUID()); // sonst "Duplicate entity UUID": Skin kommt weiter ueber das Profil
                 call(mc.level, "addEntity", g);
                 if (vehicle != null) call(g, "startRiding", vehicle); // Pilot-Kopie sitzt weiter
                 ghost = g;

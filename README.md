@@ -81,3 +81,7 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 - Das **H des Startplatzes** ist im Flug als gelbe Punkt-Markierung durch alles hindurch zu sehen (wie die Tore), mit einer kurzen Linie nach oben.
 - Unter einer Decke sah es aus, als wäre man im Block: Die Spielerfigur (Chunk-Lader) hing 0,6 Blöcke über der Drohne. Jetzt sind ihre Augen genau an der Drohne.
 - Wer auf einem Kissen/Sitz sitzt, bleibt sitzen: Die Pilot-Kopie sitzt weiter, nach dem Flug setzt sich der Spieler wieder hin.
+
+## 0.9.62
+- Pilot-Kopie am Startort war unsichtbar (Log: "Duplicate entity UUID"): Sie bekommt jetzt eine eigene Kennung, der Skin bleibt deiner.
+- Log zeigt `Startplaetze bekannt: n`.
