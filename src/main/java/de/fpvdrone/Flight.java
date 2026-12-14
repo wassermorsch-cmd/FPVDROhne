@@ -157,6 +157,7 @@ public final class Flight {
     private int returnTicks;
     private int flightTicks;
     private net.minecraft.world.entity.player.Player ghost;
+    private net.minecraft.world.entity.Entity vehicle; // Kissen/Sitz, auf dem der Pilot sitzt
     private net.minecraft.world.item.ItemStack savedMain = net.minecraft.world.item.ItemStack.EMPTY;
     private net.minecraft.world.item.ItemStack savedHead = net.minecraft.world.item.ItemStack.EMPTY;
 
@@ -200,6 +201,7 @@ public final class Flight {
                 g.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(FpvDrone.POSE));
                 call(g, "setId", -48151);
                 call(mc.level, "addEntity", g);
+                if (vehicle != null) call(g, "startRiding", vehicle); // Pilot-Kopie sitzt weiter
                 ghost = g;
                 return;
             }
@@ -218,6 +220,15 @@ public final class Flight {
         if (!chunkMode || p == null || server == null || mc.level == null) return false;
         ox = p.getX(); oy = p.getY(); oz = p.getZ();
         oyaw = p.getYRot(); opitch = p.getXRot();
+        vehicle = p.getVehicle();
+        if (vehicle != null) {
+            call(p, "stopRiding");
+            var vid = p.getUUID();
+            server.execute(() -> {
+                var sp = server.getPlayerList().getPlayer(vid);
+                if (sp != null) call(sp, "stopRiding");
+            });
+        }
         spawnGhost(mc, p);
         // lokal ausblenden, was an der echten Spielerfigur sichtbar wäre (nur Anzeige, nichts wird verändert)
         savedMain = p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -248,7 +259,7 @@ public final class Flight {
         if (p == null || server == null || mc.level == null) { flyingPlayer = false; ghost = null; return; }
         double x, y, z;
         if (active) {
-            x = physics.pos.x; y = physics.pos.y - 1.0; z = physics.pos.z;
+            x = physics.pos.x; y = physics.pos.y - p.getEyeHeight(); z = physics.pos.z; // Augen genau an der Drohne, sonst Block-Overlay an der Decke
         } else {
             x = ox; y = oy; z = oz;
             returnTicks++;
@@ -286,8 +297,23 @@ public final class Flight {
         p.setInvisible(false);
         noPhysics(p, false);
         p.setDeltaMovement(0, 0, 0);
-        if (ghost != null) { try { ghost.discard(); } catch (Throwable ignored) { } ghost = null; }
+        if (ghost != null) {
+            if (vehicle != null) call(ghost, "stopRiding");
+            try { ghost.discard(); } catch (Throwable ignored) { }
+            ghost = null;
+        }
         var id = p.getUUID();
+        final var v = vehicle;
+        vehicle = null;
+        if (v != null) {
+            call(p, "startRiding", v);
+            server.execute(() -> {
+                var sp = server.getPlayerList().getPlayer(id);
+                if (sp == null) return;
+                Object e = call(sp.level(), "getEntity", v.getId());
+                if (e != null) call(sp, "startRiding", e);
+            });
+        }
         server.execute(() -> {
             var sp = server.getPlayerList().getPlayer(id);
             if (sp != null) noPhysics(sp, false);
@@ -301,7 +327,7 @@ public final class Flight {
     }
 
     /** Beim Verlassen der Welt: Zustand zurücksetzen. */
-    public void forgetPlayerFlight() { flyingPlayer = false; ghost = null; }
+    public void forgetPlayerFlight() { flyingPlayer = false; ghost = null; vehicle = null; }
 
     /** Beim Start: Brille auf den Kopf, Fernbedienung in die Hand. */
     private void equipForFlight() {

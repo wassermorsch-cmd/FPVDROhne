@@ -60,6 +60,7 @@ public final class FpvDroneClient implements ClientModInitializer {
             while (menu.consumeClick()) flight.toggleMenu();
             while (chunk.consumeClick()) flight.toggleChunkMode();
             flight.playerFlightTick();
+            PadMarkers.tick(flight);
             flight.menuTick();
             flight.followHeldItem();
             flight.updateSound();
@@ -192,6 +193,7 @@ public final class FpvDroneClient implements ClientModInitializer {
         if (f.soundStatus().contains("FEHLER")) g.text(font, f.soundStatus(), 8, 62, white, true);
 
         GateOverlay.draw(g, f);
+        GateOverlay.drawPads(g, f);
         Course c = f.course;
         if (!c.gates.isEmpty()) {
             double best = c.best(f.type);

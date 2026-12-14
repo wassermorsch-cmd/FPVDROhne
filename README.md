@@ -76,3 +76,8 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 ## 0.9.60 – Startplatz
 - Neuer Block **Startplatz** (Kreativ-Reiter „Werkzeuge“): flache dunkle Platte mit gelbem Rand und weißem H, leuchtet leicht (Licht 5).
 - Stelle ihn hin und setze die Drohne darauf. Er bricht ab, wenn der Boden darunter fehlt.
+
+## 0.9.61
+- Das **H des Startplatzes** ist im Flug als gelbe Punkt-Markierung durch alles hindurch zu sehen (wie die Tore), mit einer kurzen Linie nach oben.
+- Unter einer Decke sah es aus, als wäre man im Block: Die Spielerfigur (Chunk-Lader) hing 0,6 Blöcke über der Drohne. Jetzt sind ihre Augen genau an der Drohne.
+- Wer auf einem Kissen/Sitz sitzt, bleibt sitzen: Die Pilot-Kopie sitzt weiter, nach dem Flug setzt sich der Spieler wieder hin.
