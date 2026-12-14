@@ -177,6 +177,30 @@ public final class Flight {
         return null;
     }
 
+    /** Die Kopie bekommt die Spielerinfo (Skin) des echten Spielers, obwohl sie eine eigene Kennung hat. */
+    private static void skinFromPlayer(Minecraft mc, net.minecraft.world.entity.player.Player real, Object ghost) {
+        boolean set = false;
+        Object info = null;
+        try {
+            var conn = mc.getConnection();
+            info = conn == null ? null : call(conn, "getPlayerInfo", real.getUUID());
+            if (info != null) {
+                for (Class<?> c = ghost.getClass(); c != null; c = c.getSuperclass()) {
+                    for (var fl : c.getDeclaredFields()) {
+                        if (fl.getType().isInstance(info) && fl.getType().getSimpleName().equals("PlayerInfo")) {
+                            fl.setAccessible(true);
+                            fl.set(ghost, info);
+                            set = true;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            System.out.println("[fpvdrone] Skin-Fehler: " + t);
+        }
+        System.out.println("[fpvdrone] Skin: Info=" + (info != null) + " Feld gesetzt=" + set);
+    }
+
     /** Pilot-Kopie mit Goggles und Fernbedienung am Startort. */
     private void spawnGhost(Minecraft mc, net.minecraft.world.entity.player.Player real) {
         try {
@@ -200,6 +224,8 @@ public final class Flight {
                 g.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(FpvDrone.REMOTE));
                 g.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(FpvDrone.POSE));
                 call(g, "setId", -48151);
+                skinFromPlayer(mc, real, g);
+                call(g, "setPose", real.getPose());
                 call(g, "setUUID", java.util.UUID.randomUUID()); // sonst "Duplicate entity UUID": Skin kommt weiter ueber das Profil
                 call(mc.level, "addEntity", g);
                 if (vehicle != null) call(g, "startRiding", vehicle); // Pilot-Kopie sitzt weiter
@@ -222,6 +248,7 @@ public final class Flight {
         ox = p.getX(); oy = p.getY(); oz = p.getZ();
         oyaw = p.getYRot(); opitch = p.getXRot();
         vehicle = p.getVehicle();
+        System.out.println("[fpvdrone] Pilot: Fahrzeug=" + vehicle + " Pose=" + p.getPose());
         if (vehicle != null) {
             call(p, "stopRiding");
             var vid = p.getUUID();

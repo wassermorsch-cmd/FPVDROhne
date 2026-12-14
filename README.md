@@ -85,3 +85,7 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 ## 0.9.62
 - Pilot-Kopie am Startort war unsichtbar (Log: "Duplicate entity UUID"): Sie bekommt jetzt eine eigene Kennung, der Skin bleibt deiner.
 - Log zeigt `Startplaetze bekannt: n`.
+
+## 0.9.63
+- Skin der Pilot-Kopie wird direkt vom echten Spieler übernommen (Log: `Skin: Info=... Feld gesetzt=...`).
+- Log zeigt, worauf der Pilot sitzt (`Pilot: Fahrzeug=...`) und die Pose der Kopie wird übernommen.
