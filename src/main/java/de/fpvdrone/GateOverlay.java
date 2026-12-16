@@ -32,32 +32,6 @@ final class GateOverlay {
         }
     }
 
-    /** Das H der Startplaetze, flach auf dem Boden, durch alles hindurch sichtbar (wie die Tore). */
-    static void drawPads(GuiGraphicsExtractor g, Flight f) {
-        Minecraft mc = Minecraft.getInstance();
-        int w = g.guiWidth(), h = g.guiHeight();
-        double focal = h / 2.0 / Math.tan(Math.toRadians(mc.options.fov().get()) / 2);
-        Quaterniond inverse = new Quaterniond(f.physics.rot)
-                .rotateX(Math.toRadians(f.type.camTilt)).conjugate();
-        int color = 0xFFF0B400, soft = 0x90F0B400;
-        for (var pad : PadMarkers.PADS) {
-            double cx = pad.getX() + 0.5, cy = pad.getY() + 0.1, cz = pad.getZ() + 0.5;
-            if (f.physics.pos.distanceSquared(cx, cy, cz) > 200 * 200) continue;
-            for (double t = -0.45; t <= 0.451; t += 0.075) {
-                padDot(g, f, inverse, focal, w, h, cx - 0.35, cy, cz + t, color);
-                padDot(g, f, inverse, focal, w, h, cx + 0.35, cy, cz + t, color);
-            }
-            for (double t = -0.30; t <= 0.301; t += 0.075) padDot(g, f, inverse, focal, w, h, cx + t, cy, cz, color);
-            for (double t = 0.6; t <= 2.0; t += 0.2) padDot(g, f, inverse, focal, w, h, cx, cy + t, cz, soft);
-        }
-    }
-
-    private static void padDot(GuiGraphicsExtractor g, Flight f, Quaterniond inverse, double focal, int w, int h,
-                               double x, double y, double z, int color) {
-        int[] p = project(f, inverse, focal, w, h, x, y, z);
-        if (p != null) g.fill(p[0], p[1], p[0] + 2, p[1] + 2, color);
-    }
-
     private static void dot(GuiGraphicsExtractor g, Flight f, Quaterniond inverse, double focal,
                             Course.Gate gate, double side, double up, int color) {
         int[] p = project(f, inverse, focal, g.guiWidth(), g.guiHeight(),

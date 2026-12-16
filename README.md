@@ -59,33 +59,5 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 ## 0.9.3
 - Flugstart (Rechtsklick Goggles oder V): Brille wird aufgesetzt und die Fernbedienung aus dem Inventar in die Hand genommen.
 
-## 0.9.57 – Chunk-Lader (neu, anderer Ansatz)
-- Beim Flug fliegt der echte Spieler (unsichtbar) mit der Drohne mit. Der Server lädt und sendet die Chunks um die Drohne.
-- Am Startort bleibt eine Pilot-Kopie mit Goggles und Fernbedienung stehen.
-- Beim Beenden (V) kommst du zum Startort zurück; die Mod wartet, bis der Boden dort geladen ist.
-- Taste C schaltet den Chunk-Lader an/aus (gilt ab dem nächsten Flug). Ohne ihn gilt das alte Verhalten.
-- Unbedingt zuerst in einer Kopie der Welt testen.
-
-## 0.9.58 – Chunk-Lader: Diagnose
-- Der Server-Spieler wird jetzt jeden Tick direkt zur Drohne gesetzt (nicht nur über Client-Pakete).
-- Die Mod schreibt `[fpvdrone] ...`-Zeilen ins `latest.log` (Flugstart, alle 2 s Position und ob der Chunk geladen ist).
-
-## 0.9.59 – Mehr Diagnose
-- Jeder Rechtsklick mit Goggles/Fernbedienung, jeder Startversuch und jede Bildschirm-Meldung steht jetzt als `[fpvdrone]`-Zeile im `latest.log`.
-
-## 0.9.60 – Startplatz
-- Neuer Block **Startplatz** (Kreativ-Reiter „Werkzeuge“): flache dunkle Platte mit gelbem Rand und weißem H, leuchtet leicht (Licht 5).
-- Stelle ihn hin und setze die Drohne darauf. Er bricht ab, wenn der Boden darunter fehlt.
-
-## 0.9.61
-- Das **H des Startplatzes** ist im Flug als gelbe Punkt-Markierung durch alles hindurch zu sehen (wie die Tore), mit einer kurzen Linie nach oben.
-- Unter einer Decke sah es aus, als wäre man im Block: Die Spielerfigur (Chunk-Lader) hing 0,6 Blöcke über der Drohne. Jetzt sind ihre Augen genau an der Drohne.
-- Wer auf einem Kissen/Sitz sitzt, bleibt sitzen: Die Pilot-Kopie sitzt weiter, nach dem Flug setzt sich der Spieler wieder hin.
-
-## 0.9.62
-- Pilot-Kopie am Startort war unsichtbar (Log: "Duplicate entity UUID"): Sie bekommt jetzt eine eigene Kennung, der Skin bleibt deiner.
-- Log zeigt `Startplaetze bekannt: n`.
-
-## 0.9.63
-- Skin der Pilot-Kopie wird direkt vom echten Spieler übernommen (Log: `Skin: Info=... Feld gesetzt=...`).
-- Log zeigt, worauf der Pilot sitzt (`Pilot: Fahrzeug=...`) und die Pose der Kopie wird übernommen.
+## 0.9.64
+- Zurück auf den Stand von 0.9.51 (ohne Chunk-Lader, ohne Startplatz, ohne Hauptmenü-Panorama).

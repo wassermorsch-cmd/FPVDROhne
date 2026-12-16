@@ -30,7 +30,6 @@ public final class Flight {
     private long messageUntil;
 
     public void say(String text) {
-        System.out.println("[fpvdrone] Meldung: " + text);
         message = text;
         messageUntil = System.currentTimeMillis() + 3000;
     }
@@ -87,8 +86,6 @@ public final class Flight {
     }
 
     public void toggle() {
-        System.out.println("[fpvdrone] toggle(): active=" + active + " paired=" + paired() + " tooFar=" + tooFar()
-                + " funke=" + radio.connected() + " kalibriert=" + radio.calibrated());
         if (active) {
             active = false;
             land();
@@ -108,7 +105,7 @@ public final class Flight {
             active = true;
             reset();
             removePad();
-            if (!startPlayerFlight()) equipForFlight();
+            equipForFlight();
         }
     }
 
@@ -146,216 +143,6 @@ public final class Flight {
             if (lvl != null) lvl.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         });
     }
-
-
-    // ---- Chunk-Lader: Der echte Spieler fliegt mit der Drohne, am Startort bleibt eine Pilot-Kopie ----
-    /** Chunk-Lader an/aus (Taste C), gilt ab dem nächsten Flug. */
-    public boolean chunkMode = true;
-    private boolean flyingPlayer;          // Spieler befindet sich (technisch) bei der Drohne
-    private double ox, oy, oz;
-    private float oyaw, opitch;
-    private int returnTicks;
-    private int flightTicks;
-    private net.minecraft.world.entity.player.Player ghost;
-    private net.minecraft.world.entity.Entity vehicle; // Kissen/Sitz, auf dem der Pilot sitzt
-    private net.minecraft.world.item.ItemStack savedMain = net.minecraft.world.item.ItemStack.EMPTY;
-    private net.minecraft.world.item.ItemStack savedHead = net.minecraft.world.item.ItemStack.EMPTY;
-
-    private static void noPhysics(Object entity, boolean v) {
-        try {
-            net.minecraft.world.entity.Entity.class.getField("noPhysics").setBoolean(entity, v);
-        } catch (Throwable ignored) { }
-    }
-
-    private static Object call(Object target, String name, Object... args) {
-        try {
-            for (var m : target.getClass().getMethods()) {
-                if (!m.getName().equals(name) || m.getParameterCount() != args.length) continue;
-                try { return m.invoke(target, args); } catch (IllegalArgumentException ignored) { }
-            }
-        } catch (Throwable ignored) { }
-        return null;
-    }
-
-    /** Die Kopie bekommt die Spielerinfo (Skin) des echten Spielers, obwohl sie eine eigene Kennung hat. */
-    private static void skinFromPlayer(Minecraft mc, net.minecraft.world.entity.player.Player real, Object ghost) {
-        boolean set = false;
-        Object info = null;
-        try {
-            var conn = mc.getConnection();
-            info = conn == null ? null : call(conn, "getPlayerInfo", real.getUUID());
-            if (info != null) {
-                for (Class<?> c = ghost.getClass(); c != null; c = c.getSuperclass()) {
-                    for (var fl : c.getDeclaredFields()) {
-                        if (fl.getType().isInstance(info) && fl.getType().getSimpleName().equals("PlayerInfo")) {
-                            fl.setAccessible(true);
-                            fl.set(ghost, info);
-                            set = true;
-                        }
-                    }
-                }
-            }
-        } catch (Throwable t) {
-            System.out.println("[fpvdrone] Skin-Fehler: " + t);
-        }
-        System.out.println("[fpvdrone] Skin: Info=" + (info != null) + " Feld gesetzt=" + set);
-    }
-
-    /** Pilot-Kopie mit Goggles und Fernbedienung am Startort. */
-    private void spawnGhost(Minecraft mc, net.minecraft.world.entity.player.Player real) {
-        try {
-            Class<?> cls = Class.forName("net.minecraft.client.player.RemotePlayer");
-            for (var c : cls.getConstructors()) {
-                var pt = c.getParameterTypes();
-                if (pt.length != 2 || !pt[0].isInstance(mc.level)) continue;
-                Object profile = null;
-                for (var m : real.getClass().getMethods()) {
-                    if (m.getParameterCount() == 0 && m.getName().toLowerCase().contains("profile")
-                            && pt[1].isAssignableFrom(m.getReturnType())) { profile = m.invoke(real); break; }
-                }
-                if (profile == null) continue;
-                var g = (net.minecraft.world.entity.player.Player) c.newInstance(mc.level, profile);
-                g.setPos(ox, oy, oz);
-                g.setYRot(oyaw);
-                g.setXRot(opitch);
-                call(g, "setYHeadRot", oyaw);
-                call(g, "setYBodyRot", oyaw);
-                g.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(FpvDrone.GOGGLES));
-                g.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(FpvDrone.REMOTE));
-                g.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(FpvDrone.POSE));
-                call(g, "setId", -48151);
-                skinFromPlayer(mc, real, g);
-                call(g, "setPose", real.getPose());
-                call(g, "setUUID", java.util.UUID.randomUUID()); // sonst "Duplicate entity UUID": Skin kommt weiter ueber das Profil
-                call(mc.level, "addEntity", g);
-                if (vehicle != null) call(g, "startRiding", vehicle); // Pilot-Kopie sitzt weiter
-                ghost = g;
-                return;
-            }
-        } catch (Throwable t) {
-            ghost = null;
-        }
-    }
-
-    /** Spieler fliegt mit. Gibt false zurück, wenn der Chunk-Lader nicht geht (dann gilt das alte Verhalten). */
-    private boolean startPlayerFlight() {
-        var mc = Minecraft.getInstance();
-        var p = mc.player;
-        var server = mc.getSingleplayerServer();
-        System.out.println("[fpvdrone] Flugstart: chunkMode=" + chunkMode + " player=" + (p != null)
-                + " server=" + (server != null) + " level=" + (mc.level != null));
-        if (!chunkMode || p == null || server == null || mc.level == null) return false;
-        ox = p.getX(); oy = p.getY(); oz = p.getZ();
-        oyaw = p.getYRot(); opitch = p.getXRot();
-        vehicle = p.getVehicle();
-        System.out.println("[fpvdrone] Pilot: Fahrzeug=" + vehicle + " Pose=" + p.getPose());
-        if (vehicle != null) {
-            call(p, "stopRiding");
-            var vid = p.getUUID();
-            server.execute(() -> {
-                var sp = server.getPlayerList().getPlayer(vid);
-                if (sp != null) call(sp, "stopRiding");
-            });
-        }
-        spawnGhost(mc, p);
-        // lokal ausblenden, was an der echten Spielerfigur sichtbar wäre (nur Anzeige, nichts wird verändert)
-        savedMain = p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND);
-        savedHead = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
-        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
-        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
-        p.setInvisible(true);
-        noPhysics(p, true);
-        var id = p.getUUID();
-        server.execute(() -> {
-            var sp = server.getPlayerList().getPlayer(id);
-            if (sp != null) noPhysics(sp, true);
-        });
-        flyingPlayer = true;
-        returnTicks = 0;
-        flightTicks = 0;
-        System.out.println("[fpvdrone] Chunk-Lader v2 gestartet, Geist=" + (ghost != null)
-                + " Start=" + (int) ox + "," + (int) oy + "," + (int) oz);
-        return true;
-    }
-
-    /** Jeden Tick: Spieler bei der Drohne halten, nach dem Flug sicher zurückbringen. */
-    public void playerFlightTick() {
-        if (!flyingPlayer) return;
-        var mc = Minecraft.getInstance();
-        var p = mc.player;
-        var server = mc.getSingleplayerServer();
-        if (p == null || server == null || mc.level == null) { flyingPlayer = false; ghost = null; return; }
-        double x, y, z;
-        if (active) {
-            x = physics.pos.x; y = physics.pos.y - p.getEyeHeight(); z = physics.pos.z; // Augen genau an der Drohne, sonst Block-Overlay an der Decke
-        } else {
-            x = ox; y = oy; z = oz;
-            returnTicks++;
-        }
-        p.setPos(x, y, z);
-        p.setDeltaMovement(0, 0, 0);
-        p.setOnGround(true);
-        var id = p.getUUID();
-        final double fx = x, fy = y, fz = z;
-        final boolean log = (++flightTicks % 40) == 1;
-        server.execute(() -> {
-            var sp = server.getPlayerList().getPlayer(id);
-            if (sp == null) { if (log) System.out.println("[fpvdrone] Server-Spieler nicht gefunden"); return; }
-            // Server-Spieler direkt zur Drohne setzen, damit der Server dort Chunks laedt
-            noPhysics(sp, true);
-            sp.setPos(fx, fy, fz);
-            sp.setDeltaMovement(0, 0, 0);
-            if (sp.isAlive() && sp.getHealth() < sp.getMaxHealth()) sp.setHealth(sp.getMaxHealth());
-            if (log) System.out.println("[fpvdrone] Tick " + flightTicks + ": Ziel " + (int) fx + "," + (int) fy + "," + (int) fz
-                    + " Server-Spieler " + (int) sp.getX() + "," + (int) sp.getY() + "," + (int) sp.getZ()
-                    + " Chunk geladen=" + sp.level().hasChunkAt(net.minecraft.core.BlockPos.containing(fx, fy, fz)));
-        });
-        if (!active) {
-            // erst loslassen, wenn der Boden am Startort wieder geladen ist
-            boolean loaded = mc.level.hasChunkAt(net.minecraft.core.BlockPos.containing(ox, oy, oz));
-            if ((loaded && returnTicks >= 15) || returnTicks > 400) endPlayerFlight(mc, p, server);
-        }
-    }
-
-    private void endPlayerFlight(Minecraft mc, net.minecraft.world.entity.player.Player p, net.minecraft.server.MinecraftServer server) {
-        flyingPlayer = false;
-        System.out.println("[fpvdrone] Chunk-Lader beendet nach " + returnTicks + " Rueckkehr-Ticks");
-        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, savedMain);
-        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, savedHead);
-        p.setInvisible(false);
-        noPhysics(p, false);
-        p.setDeltaMovement(0, 0, 0);
-        if (ghost != null) {
-            if (vehicle != null) call(ghost, "stopRiding");
-            try { ghost.discard(); } catch (Throwable ignored) { }
-            ghost = null;
-        }
-        var id = p.getUUID();
-        final var v = vehicle;
-        vehicle = null;
-        if (v != null) {
-            call(p, "startRiding", v);
-            server.execute(() -> {
-                var sp = server.getPlayerList().getPlayer(id);
-                if (sp == null) return;
-                Object e = call(sp.level(), "getEntity", v.getId());
-                if (e != null) call(sp, "startRiding", e);
-            });
-        }
-        server.execute(() -> {
-            var sp = server.getPlayerList().getPlayer(id);
-            if (sp != null) noPhysics(sp, false);
-        });
-        say("Zurück beim Piloten.");
-    }
-
-    public void toggleChunkMode() {
-        chunkMode = !chunkMode;
-        say(chunkMode ? "Chunk-Lader an (ab dem nächsten Flug)" : "Chunk-Lader aus (ab dem nächsten Flug)");
-    }
-
-    /** Beim Verlassen der Welt: Zustand zurücksetzen. */
-    public void forgetPlayerFlight() { flyingPlayer = false; ghost = null; vehicle = null; }
 
     /** Beim Start: Brille auf den Kopf, Fernbedienung in die Hand. */
     private void equipForFlight() {
@@ -635,7 +422,7 @@ public final class Flight {
         var box = new AABB(physics.pos.x - r, physics.pos.y - r, physics.pos.z - r,
                 physics.pos.x + r, physics.pos.y + r, physics.pos.z + r);
         var me = mc.player;
-        var hits = mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box, e -> e != me && e != ghost);
+        var hits = mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box, e -> e != me);
         if (hits.isEmpty()) return;
         hitCooldown = 0.5;
         // leicht vom Mob wegstoßen

@@ -29,13 +29,11 @@ public final class FpvDroneClient implements ClientModInitializer {
         KeyMapping ungate = key("ungate", InputConstants.KEY_U, category);
 
         KeyMapping menu = key("menu", InputConstants.KEY_O, category);
-        KeyMapping chunk = key("chunk", InputConstants.KEY_C, category);
 
         Flight flight = Flight.INSTANCE;
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) {
                 flight.active = false;
-                flight.forgetPlayerFlight();
                 if (flight.settings.open) flight.settings.toggle();
                 flight.updateSound();
                 return;
@@ -58,9 +56,6 @@ public final class FpvDroneClient implements ClientModInitializer {
             while (gate.consumeClick()) flight.placeGate();
             while (ungate.consumeClick()) flight.removeGate();
             while (menu.consumeClick()) flight.toggleMenu();
-            while (chunk.consumeClick()) flight.toggleChunkMode();
-            flight.playerFlightTick();
-            PadMarkers.tick(flight);
             flight.menuTick();
             flight.followHeldItem();
             flight.updateSound();
@@ -193,7 +188,6 @@ public final class FpvDroneClient implements ClientModInitializer {
         if (f.soundStatus().contains("FEHLER")) g.text(font, f.soundStatus(), 8, 62, white, true);
 
         GateOverlay.draw(g, f);
-        GateOverlay.drawPads(g, f);
         Course c = f.course;
         if (!c.gates.isEmpty()) {
             double best = c.best(f.type);
