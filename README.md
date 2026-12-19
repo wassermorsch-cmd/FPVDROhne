@@ -61,3 +61,6 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 
 ## 0.9.64
 - Zurück auf den Stand von 0.9.51 (ohne Chunk-Lader, ohne Startplatz, ohne Hauptmenü-Panorama).
+
+## 0.9.65
+- Neuer Hauptmenü-Hintergrund: Sonnenuntergang über einem See, Schatten und Lichtstrahlen, Wolken, fliegende FPV-Drohnen mit Lichtspuren und ein Spieler mit Goggles und Funke (Panorama in `assets/minecraft/textures/gui/title/background/`). Die Buttons bleiben wie bei Minecraft.
