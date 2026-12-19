@@ -64,3 +64,6 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 
 ## 0.9.65
 - Neuer Hauptmenü-Hintergrund: Sonnenuntergang über einem See, Schatten und Lichtstrahlen, Wolken, fliegende FPV-Drohnen mit Lichtspuren und ein Spieler mit Goggles und Funke (Panorama in `assets/minecraft/textures/gui/title/background/`). Die Buttons bleiben wie bei Minecraft.
+
+## 0.9.66
+- Der Startplatz-Block ist wieder registriert (Minecraft liess Welten nicht laden, die mit 0.9.60 bis 0.9.62 gespeichert wurden, weil dieser Block fehlte). Er ist ein flacher Block mit H, leuchtet leicht.
