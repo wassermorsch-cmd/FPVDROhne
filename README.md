@@ -67,3 +67,26 @@ Nach dem Start muss Throttle einmal ganz unten sein.
 
 ## 0.9.66
 - Der Startplatz-Block ist wieder registriert (Minecraft liess Welten nicht laden, die mit 0.9.60 bis 0.9.62 gespeichert wurden, weil dieser Block fehlte). Er ist ein flacher Block mit H, leuchtet leicht.
+
+## 0.9.67
+- Drohnen-Modelle detailreicher (prozedural erzeugt): runde Motorglocken mit Kappe und Nabe, verwundene Propellerblätter, Querstreben auf den Armen, zusätzliche VTX-Platine mit Lötpads, USB-C und Kondensatoren, Linsenfassung aus Ringen, Antennengelenke, Akku mit Schnalle und Balancer-Stecker, längere Ducts bei Whoop und Cinewhoop.
+
+- 0.9.68: Drohnen glatt statt pixelig (runde Ringe/Motoren/Schutzringe, glatte Farben, diagonale Arme).
+
+- 0.9.69: Drohnen einfarbiger (Rahmen dunkel/weiss + eine Akzentfarbe).
+
+- 0.9.70: Tiny Whoop nach Foto (hellblaue Schutzringe, weisse Props, weisse Kamerahalterung).
+
+- 0.9.71: Tiny Whoop detailreicher (Platine, Schrauben, Motoren, Kabel, Akku, Kamera).
+
+- 0.9.72: Cinewhoop nach Foto (schwarze Ducts mit Cyan-LED-Streifen, Action-Kamera, Antenne mit Zylinder).
+
+- 0.9.73: Cinewhoop-Schutzringe kleiner.
+
+- 0.9.74: Cinewhoop-Rand (Ring-Wand) niedriger und duenner, Ringgroesse wie 0.9.72.
+
+- 0.9.75: Freestyle nach Foto (orange Seitenplatten, Action-Kamera, zwei Antennen, graue Props).
+
+- 0.9.76: Freestyle-Mitte duenner.
+
+- 0.9.77: Freestyle detailreicher.
